@@ -1,8 +1,8 @@
-/* 3D 體態管理 — Service Worker
+/* 動滋動滋 — Service Worker
    頁面：先連網（確保拿到最新版），沒網路才用快取
    其他檔案與 CDN 函式庫：快取優先，背景更新
    雲端資料（Firestore）一律不快取 */
-const VER = 'bodycoach-v1';
+const VER = 'bodycoach-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

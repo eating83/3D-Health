@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3D 體態管理</title>
+<title>動滋動滋</title>
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="體態管理">
+<meta name="apple-mobile-web-app-title" content="動滋動滋">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta property="og:title" content="3D 體態管理 | 3D BODY COACH">
+<meta property="og:title" content="動滋動滋 | 3D BODY COACH">
 <meta property="og:description" content="BMI、三圍、飲食、運動、體重趨勢，一個 3D 公仔帶你動起來！">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -84,7 +84,7 @@ input[type=number],select{outline:none}
 <div class="relative flex flex-col items-center px-8 text-center">
 <div class="text-7xl mb-4" style="animation:bob 1.2s ease-in-out infinite">🏃</div>
 <div class="text-xs font-black tracking-[.4em] text-orange-400 mb-2">3D BODY COACH</div>
-<h1 class="text-5xl font-black italic leading-tight" style="transform:skew(-6deg)">3D 體態<br><span class="text-orange-400">管理</span></h1>
+<h1 class="text-5xl font-black italic leading-tight" style="transform:skew(-6deg)">動滋<br><span class="text-orange-400">動滋</span></h1>
 <p class="mt-4 text-sm font-bold text-slate-300">BMI · 三圍 · 飲食 · 運動 · 趨勢追蹤</p>
 <div class="flex gap-2 mt-6 text-[11px] font-black italic"><span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">💪 塑形</span><span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">🔥 燃脂</span><span class="px-3 py-1 rounded-full bg-white/10 border border-white/20">⚡ 健康</span></div>
 <button onclick="initAudio(); var c=document.getElementById('cover');c.style.opacity=0;c.style.transform='scale(1.06)';c.style.pointerEvents='none';setTimeout(function(){c.remove()},500)" class="mt-10 bg-orange-500 active:scale-95 text-white text-lg font-black italic tracking-wider px-12 py-4 rounded-2xl" style="transform:skew(-6deg);animation:pulse2 1.8s infinite">開始訓練 ▶</button>
@@ -1105,7 +1105,7 @@ const isAndroid=/android/i.test(navigator.userAgent);
 function showInstallBar(){
   let hidden=false;try{hidden=localStorage.getItem('hinstallHide')==='1'}catch(e){}
   if(hidden||isStandalone()||window.top!==window.self||location.protocol!=='https:')return;
-  if(deferredInstall||isIOS||isAndroid)$('installBar').classList.remove('hidden')}
+  $('installBar').classList.remove('hidden')}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;showInstallBar()});
 window.addEventListener('appinstalled',()=>{$('installBar').classList.add('hidden');toast('已加入主畫面')});
 showInstallBar();
@@ -1117,7 +1117,8 @@ async function doInstall(){
   const li=t=>`<li>${t}</li>`;
   $('installSteps').innerHTML=isIOS
     ?'<ol class="list-decimal pl-5 space-y-1.5">'+li('用 <b>Safari</b> 開啟這個網頁')+li('點下方工具列的 <b>「分享」</b> 按鈕（方框加向上箭頭）')+li('往下滑，選 <b>「加入主畫面」</b>')+li('按右上角 <b>「新增」</b>')+'</ol><div class="mt-3 text-[11px] text-slate-400">注意：iPhone 的 Safari 不支援網頁藍牙，要連接手環請改用 Bluefy 瀏覽器開啟。</div>'
-    :'<ol class="list-decimal pl-5 space-y-1.5">'+li('點 Chrome 右上角的 <b>選單 ⋮</b>')+li('選 <b>「安裝應用程式」</b> 或 <b>「加到主畫面」</b>')+li('按 <b>「安裝」</b> 確認')+'</ol>';
+    :isAndroid?'<ol class="list-decimal pl-5 space-y-1.5">'+li('點 Chrome 右上角的 <b>選單 ⋮</b>')+li('選 <b>「安裝應用程式」</b> 或 <b>「加到主畫面」</b>')+li('按 <b>「安裝」</b> 確認')+'</ol>'
+      :'<ol class="list-decimal pl-5 space-y-1.5">'+li('用 <b>Chrome</b> 或 <b>Edge</b> 開啟這個網頁')+li('網址列最右邊會有 <b>安裝圖示</b>，按下去；沒看到的話，到瀏覽器選單找「安裝」相關的選項')+li('按 <b>「安裝」</b>')+'</ol><div class="mt-3 text-[11px] text-slate-400">這個功能主要給手機使用，建議用手機開啟再加到主畫面。</div>';
   $('installModal').classList.remove('hidden')}
 function closeInstall(){$('installModal').classList.add('hidden')}
 function hideInstall(){$('installBar').classList.add('hidden');try{localStorage.setItem('hinstallHide','1')}catch(e){}}
