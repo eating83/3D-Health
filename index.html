@@ -709,6 +709,8 @@ function updSnow(){
 function applyXmasUI(){
   const on=xmasOn();
   $('stage').classList.toggle('xmas',on);
+  // 戴帽子後人偶變高，聖誕模式把相機拉遠、視角稍微往上，避免帽尖被切掉
+  if(on){cam.position.set(0,2.5,7.7);cam.lookAt(0,.95,0)}else{cam.position.set(0,2.3,6.8);cam.lookAt(0,.5,0)}
   snowPts.visible=on&&!REDUCE;
   const b=$('xmasBtn');
   if(b){b.setAttribute('aria-pressed',on?'true':'false');b.className='w-6 h-6 text-sm leading-none rounded-full flex items-center justify-center border-2 '+(on?'border-emerald-600 bg-emerald-50':'border-transparent opacity-60')}
@@ -757,11 +759,11 @@ function build(){
   if(xm){
     const red=M(0xc8102e),hat=new THREE.Group();
     const brim=new THREE.Mesh(new THREE.TorusGeometry(.4,.09,12,32),mt.white);brim.rotation.x=Math.PI/2;brim.position.y=.38;hat.add(brim);
-    hat.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.27,.44,.5,28),red),0,.63,0));
-    tipG=new THREE.Group();tipG.position.set(0,.88,0);
-    tipG.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.1,.27,.42,24),red),0,.21,0));
-    tipG.add(at(sp(.13,mt.white),0,.5,0));
-    tipG.rotation.z=-.8;hat.add(tipG);hat.rotation.x=-.1;head.add(hat)}
+    hat.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.27,.44,.4,28),red),0,.58,0));
+    tipG=new THREE.Group();tipG.position.set(0,.78,0);
+    tipG.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.1,.27,.34,24),red),0,.17,0));
+    tipG.add(at(sp(.13,mt.white),0,.42,0));
+    tipG.rotation.z=-.95;hat.add(tipG);hat.rotation.x=-.1;head.add(hat)}
   model.add(head);
   const ch=at(cy(.45,.5,.5,mt.clothes),0,2,0);ch.scale.set(sC,1,Math.min(sC,1.2));model.add(ch);
   const bd=Math.min(sB,1.3),be=at(cy(.5,.55,.5,mt.clothes),0,1.5,0);be.scale.set(sB,1,bd);model.add(be);
@@ -822,7 +824,7 @@ function build(){
   const t0=Date.now();
   
   upd=()=>{const t=(Date.now()-t0)/1e3;let a;
-    if(tipG){tipG.rotation.z=-.8+(S.anim?Math.sin(t*12)*.38:S.walk?Math.sin(t*8)*.14:Math.sin(t*2)*.05);tipG.rotation.x=S.anim?Math.cos(t*12)*.2:0}   // 帽尖與毛球跟著晃
+    if(tipG){tipG.rotation.z=-.95+(S.anim?Math.sin(t*12)*.38:S.walk?Math.sin(t*8)*.14:Math.sin(t*2)*.05);tipG.rotation.x=S.anim?Math.cos(t*12)*.2:0}   // 帽尖與毛球跟著晃
     if(S.walk) {
         model.position.y = -1;
         model.position.x = 0;
