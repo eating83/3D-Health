@@ -1141,12 +1141,12 @@ let bleStepChar = null, bleEvtChar = null, bleCtrlChar = null;
 /* ---------- 音效 ----------
    iOS 的 Web Audio 會被靜音撥片靜音，而且常把音效狀態設成 interrupted。
    所以警報優先用 <audio> 元素播放（iOS 上不受靜音撥片影響），Web Audio 當備援。 */
-let audioCtx = null, alarmEl = null, alarmUnlocked = false;
+let audioCtx = null, alarmEl = null, alarmUnlocked = false, alarmUnlocking = false, alarmUrl = '';
 
 // 產生警報音 WAV：開頭 0.1 秒靜音 + 3 聲 880Hz 方波嗶聲
-function buildAlarmWav() {
+function buildAlarmWav(silent) {
   const sr = 22050, beeps = 3, beepLen = 0.12, gap = 0.18, lead = 0.1;
-  const total = Math.round(sr * (lead + beeps * (beepLen + gap)));
+  const total = silent ? Math.round(sr * 0.1) : Math.round(sr * (lead + beeps * (beepLen + gap)));   // silent=true：全程無聲，只用來解鎖
   const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
   const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   wr(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); wr(8, 'WAVE'); wr(12, 'fmt ');
@@ -1156,7 +1156,7 @@ function buildAlarmWav() {
   for (let i = 0; i < total; i++) {
     const tt = i / sr - lead;
     let x = 0;
-    if (tt >= 0) {
+    if (!silent && tt >= 0) {
       const k = tt % (beepLen + gap);
       if (k < beepLen) {
         const env = Math.min(1, (beepLen - k) / 0.02, k / 0.005 + 0.01);
@@ -1173,15 +1173,22 @@ function initAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   try {
     if (!alarmEl) {
-      alarmEl = new Audio(URL.createObjectURL(buildAlarmWav()));
+      alarmEl = new Audio(URL.createObjectURL(buildAlarmWav(true)));   // 先載入「無聲」音檔來解鎖，避免警報音漏出來
       alarmEl.preload = 'auto';
       alarmEl.setAttribute('playsinline', '');
+      alarmUrl = URL.createObjectURL(buildAlarmWav(false));
     }
-    // 必須在使用者點擊當下播放一次，之後才允許程式自動播放（開頭是靜音，所以聽不到）
-    if (!alarmUnlocked) {
+    // 必須在使用者點擊當下播放一次，之後才允許程式自動播放。解鎖成功後再把音源換成真正的警報音。
+    if (!alarmUnlocked && !alarmUnlocking) {
+      alarmUnlocking = true;
+      const done = ok => {
+        alarmUnlocking = false;
+        if (!ok) return;
+        try { alarmEl.pause(); alarmEl.src = alarmUrl; alarmEl.currentTime = 0; alarmUnlocked = true; } catch (e) {}
+      };
       const pr = alarmEl.play();
-      if (pr && pr.then) pr.then(() => { alarmEl.pause(); alarmEl.currentTime = 0; alarmUnlocked = true; }).catch(() => {});
-      else alarmUnlocked = true;
+      if (pr && pr.then) pr.then(() => done(true)).catch(() => done(false));
+      else done(true);
     }
   } catch (e) {}
   try {
