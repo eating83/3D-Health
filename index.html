@@ -20,6 +20,7 @@
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;background:#f8fafc;color:#1e293b;font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC",sans-serif}
 canvas{display:block;touch-action:pan-y}
+#stage.xmas{background-image:linear-gradient(180deg,#0b1d3a 0%,#23487f 100%)!important}
 .tab{display:none}.tab.on{display:block}
 input[type=number],select{outline:none}
 </style>
@@ -97,7 +98,7 @@ input[type=number],select{outline:none}
 </div></div>
 <div class="h-full w-full flex flex-col overflow-hidden">
   <div id="stage" class="relative shrink-0 bg-gradient-to-b from-slate-100 to-slate-50" style="height:46%;min-height:260px">
-    <div id="pal" class="absolute top-3 left-3 z-10 bg-white/70 backdrop-blur p-2 rounded-2xl shadow-sm flex flex-col gap-2"></div>
+    <div id="pal" class="absolute top-3 left-3 z-10 bg-white/70 backdrop-blur p-2 rounded-2xl shadow-sm grid grid-cols-2 gap-2"></div>
     <div class="absolute top-3 right-3 z-10 flex flex-col gap-2 items-end pointer-events-none">
       <div class="bg-white/85 backdrop-blur p-3 rounded-2xl shadow-sm flex flex-col items-center min-w-[105px]">
         <div class="text-[11px] font-bold text-slate-400">BMI 指數</div>
@@ -290,7 +291,8 @@ let bleManualStop=false, bleReconnecting=false;               // 主動中斷 / 
 let stepDirty=false, stepUploadBusy=false, walkTimer=null;    // 步數上傳與走路動畫計時
 
 const $=id=>document.getElementById(id);
-const COLORS=['#4f46e5','#ec4899','#10b981','#f97316','#1f2937'];
+const COLORS=['#4f46e5','#ec4899','#10b981','#f97316','#1f2937','#c8102e','#15803d'];   // 最後兩個：聖誕紅、聖誕綠
+const XRED='#c8102e';
 const SLOGANS=["汗水是脂肪哭泣的眼淚，繼續加油！","今天的努力，是為了明天更美的自己。","別放棄，你的潛力比你想像的還要大！","好身材不是天生，是你的自律給的。","每一次運動，都在重新雕塑你的未來。","管住嘴，邁開腿，完美體態在向你招手！","慢慢來比較快，堅持才是最後的贏家。","將健康變成習慣，而不是短暫的目標。","就算只進步一點點，也比站在原地好。","現在放棄的話，比賽就結束了喔！"];
 const DAYS=['一','二','三','四','五','六','日'];
 const DIET=[
@@ -337,7 +339,7 @@ rectangle:['椅子深蹲 + 彈力帶側走 4組','快走 (35分) + 側腹捲腹 
 maintain:['快走 30分','核心喚醒：死蟲式+鳥狗式+棒式 (20分)','瑜珈或皮拉提斯 (40分)','恢復：散步 6000步 + 肩頸伸展','彈力帶或輕啞鈴全身 (30分)','騎單車、健行或游泳 (45分)','休息：全身滾筒按摩']};
 const SHAPES=[['apple','🍎 蘋果型','脂肪集中於腹部與上半身'],['pear','🍐 梨型','脂肪集中於臀部與大腿'],['hourglass','⏳ 沙漏型','胸臀豐滿、腰線明顯'],['rectangle','📏 直筒型','上下身均勻、腰線較平']];
 
-const S={h:0,w:0,age:0,c:0,wa:0,hi:0,g:'female',shape:'apple',act:1.2,goal:8000,diet:'standard',rec:[],stepRec:[],shapeMode:'manual',color:COLORS[0],anim:false,walk:false,tab:'data',falls:[],low:null};
+const S={h:0,w:0,age:0,c:0,wa:0,hi:0,g:'female',shape:'apple',act:1.2,goal:8000,diet:'standard',rec:[],stepRec:[],shapeMode:'manual',color:COLORS[0],anim:false,walk:false,tab:'data',falls:[],low:null,xmas:null,xmasColor:''};
 try{const r=JSON.parse(localStorage.getItem('hrec')||'[]');if(Array.isArray(r))S.rec=r}catch(e){}
 try{const sr=JSON.parse(localStorage.getItem('hsteprec')||'[]');if(Array.isArray(sr))S.stepRec=sr}catch(e){}
 try{const g=+localStorage.getItem('hgoal');if(g>=500&&g<=100000)S.goal=Math.round(g)}catch(e){}
@@ -345,6 +347,12 @@ try{const f=JSON.parse(localStorage.getItem('hfalls')||'[]');
   if(Array.isArray(f))S.falls=f.filter(x=>x&&isFinite(+x.ts)).map(x=>({id:String(x.id).slice(0,24),ts:+x.ts,status:['ok','timeout','late','pending'].includes(x.status)?x.status:'timeout'})).slice(-30);
   S.falls.forEach(x=>{if(x.status==='pending'&&Date.now()-x.ts>120000)x.status='timeout'})}catch(e){}
 try{const l=localStorage.getItem('hlow');if(l==='1')S.low=true;else if(l==='0')S.low=false}catch(e){}
+try{const x=localStorage.getItem('hxmas');if(x==='1')S.xmas=true;else if(x==='0')S.xmas=false}catch(e){}
+try{const c=localStorage.getItem('hxcol');if(COLORS.includes(c))S.xmasColor=c}catch(e){}
+// 聖誕模式：沒手動選過時，12 月自動開啟
+function xmasOn(){return S.xmas!==null?S.xmas:(new Date().getMonth()===11)}
+// 實際穿的衣服顏色：聖誕模式預設聖誕紅（可在色票改色，只存在本機），平常用原本選的顏色
+function effColor(){return xmasOn()?(S.xmasColor||XRED):S.color}
 function GOAL(){return S.goal||8000}
 // 步幅（cm）：有身高用身高×0.415，否則 70 cm
 function strideCm(){return S.h>0?S.h*0.415:70}
@@ -361,9 +369,12 @@ function save(){try{localStorage.setItem('hrec',JSON.stringify(S.rec));localStor
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2500)}
 
 // ---------- UI 組裝 ----------
-$('pal').innerHTML=COLORS.map(c=>`<button data-c="${c}" class="w-6 h-6 rounded-full border-2 border-transparent" style="background:${c}"></button>`).join('');
-$('pal').onclick=e=>{const c=e.target.dataset.c;if(c){S.color=c;paintPal();build()}};
-function paintPal(){document.querySelectorAll('#pal button').forEach(b=>{b.style.borderColor=b.dataset.c===S.color?'#1e293b':'transparent';b.style.transform=b.dataset.c===S.color?'scale(1.1)':''})}
+$('pal').innerHTML=COLORS.map(c=>`<button data-c="${c}" aria-label="衣服顏色 ${c}" class="w-6 h-6 rounded-full border-2 border-transparent" style="background:${c}"></button>`).join('')+'<button id="xmasBtn" type="button" aria-label="聖誕模式" aria-pressed="false" title="聖誕模式">🎄</button>';
+$('pal').onclick=e=>{
+  if(e.target.closest('#xmasBtn')){toggleXmas();return}
+  const c=e.target.dataset.c;
+  if(c){if(xmasOn()){S.xmasColor=c;try{localStorage.setItem('hxcol',c)}catch(x){}}else S.color=c;paintPal();build()}};
+function paintPal(){const ec=effColor();document.querySelectorAll('#pal button[data-c]').forEach(b=>{b.style.borderColor=b.dataset.c===ec?'#1e293b':'transparent';b.style.transform=b.dataset.c===ec?'scale(1.1)':''})}
 paintPal();
 $('shapes').innerHTML=SHAPES.map(s=>`<button data-s="${s[0]}" class="p-4 rounded-2xl text-left transition-all"><div class="font-bold mb-1">${s[1]}</div><div class="text-xs">${s[2]}</div></button>`).join('');
 $('shapes').onclick=e=>{const b=e.target.closest('button');if(b&&S.shapeMode==='manual'){S.shape=b.dataset.s;paintShapes();build()}};
@@ -641,6 +652,71 @@ const screenMat=new THREE.MeshBasicMaterial();
 const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.55),screenMat);scr.position.set(0,.082,.72);scr.rotation.x=-Math.PI/2;base.add(scr);
 main.add(base);
 const avatar=new THREE.Group();main.add(avatar);
+
+/* ===== 聖誕模式：雪地底座、小樹、禮物、飄雪 ===== */
+const REDUCE=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const XMSGS=['Ho ho ho! 🎅','Ho ho ho! 🎅','Merry Christmas! 🎄','禮物在這裡！🎁'];
+let xmasMsg=XMSGS[0],decoOn=false;
+const xmasDeco=new THREE.Group();base.add(xmasDeco);
+function buildDeco(){
+  disposeGroup(xmasDeco);
+  if(!xmasOn())return;
+  const Mt=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.7:r});
+  const snowM=Mt(0xffffff,.9);
+  // 雪堆（壓扁的球，半埋在底座上）
+  [[-.9,-.75,.42],[.2,-.95,.34],[-.25,-.85,.3],[1.0,.3,.32],[-1.02,.05,.3],[.98,-.25,.28]].forEach(([x,z,r])=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),snowM);m.scale.y=.32;m.position.set(x,.08,z);xmasDeco.add(m)});
+  // 小聖誕樹（右後方）
+  const tree=new THREE.Group();tree.position.set(.9,.08,-.85);
+  const green=Mt(0x166534,.8);
+  const tk=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.2,12),Mt(0x6b3f1d));tk.position.y=.1;tree.add(tk);
+  [[.38,.42,.3],[.3,.38,.5],[.2,.34,.68]].forEach(([r,h,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,18),green);c.position.y=y;tree.add(c)});
+  [[.2,.2,.19,0xef4444],[-.215,.4,-.078,0xfacc15],[-.026,.6,.145,0xef4444],[.05,.3,-.27,0x60a5fa]].forEach(([x,y,z,c])=>{
+    const o=new THREE.Mesh(new THREE.SphereGeometry(.035,10,10),new THREE.MeshStandardMaterial({color:c,roughness:.3,metalness:.3}));o.position.set(x,y,z);tree.add(o)});
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshBasicMaterial({color:0xfde047}));star.position.y=.92;tree.add(star);
+  xmasDeco.add(tree);
+  // 禮物
+  const gift=(s,c,rb,x,z,ry)=>{
+    const g=new THREE.Group();g.position.set(x,.08,z);g.rotation.y=ry;
+    const box=new THREE.Mesh(new THREE.BoxGeometry(s,s,s),Mt(c,.5));box.position.y=s/2;g.add(box);
+    const rm=Mt(rb,.4);
+    const r1=new THREE.Mesh(new THREE.BoxGeometry(s+.012,s+.012,s*.16),rm);r1.position.y=s/2;g.add(r1);
+    const r2=new THREE.Mesh(new THREE.BoxGeometry(s*.16,s+.012,s+.012),rm);r2.position.y=s/2;g.add(r2);
+    const bw=new THREE.Mesh(new THREE.SphereGeometry(s*.14,10,10),rm);bw.position.y=s+s*.1;g.add(bw);
+    xmasDeco.add(g)};
+  gift(.3,0xdc2626,0xffffff,-.9,.5,.3);
+  gift(.2,0x15803d,0xfacc15,-.95,.9,-.25);
+  gift(.18,0xfacc15,0xdc2626,.95,.75,.4);
+}
+// 飄雪（粒子，不跟著人偶旋轉）
+const SNOW_N=130,snowPos=new Float32Array(SNOW_N*3),snowSp=new Float32Array(SNOW_N),snowPh=new Float32Array(SNOW_N);
+function snowReset(i,top){snowPos[i*3]=(Math.random()-.5)*6;snowPos[i*3+1]=top?3.6:Math.random()*4.6-.9;snowPos[i*3+2]=(Math.random()-.5)*4;snowSp[i]=.35+Math.random()*.55;snowPh[i]=Math.random()*6.28}
+for(let i=0;i<SNOW_N;i++)snowReset(i,false);
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+const snowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const snowPts=new THREE.Points(snowGeo,new THREE.PointsMaterial({size:.12,map:snowTex,transparent:true,depthWrite:false,opacity:.95}));
+snowPts.visible=false;snowPts.frustumCulled=false;scene.add(snowPts);
+let snowLast=performance.now();
+function updSnow(){
+  const now=performance.now(),dt=Math.min(.05,(now-snowLast)/1e3);snowLast=now;
+  if(!snowPts.visible)return;
+  for(let i=0;i<SNOW_N;i++){
+    snowPos[i*3+1]-=snowSp[i]*dt;
+    snowPos[i*3]+=Math.sin(now/1000*.8+snowPh[i])*.15*dt;
+    if(snowPos[i*3+1]<-.9)snowReset(i,true)}
+  snowGeo.attributes.position.needsUpdate=true}
+function applyXmasUI(){
+  const on=xmasOn();
+  $('stage').classList.toggle('xmas',on);
+  snowPts.visible=on&&!REDUCE;
+  const b=$('xmasBtn');
+  if(b){b.setAttribute('aria-pressed',on?'true':'false');b.className='w-6 h-6 text-sm leading-none rounded-full flex items-center justify-center border-2 '+(on?'border-emerald-600 bg-emerald-50':'border-transparent opacity-60')}
+  paintPal()}
+function toggleXmas(){
+  S.xmas=!xmasOn();
+  try{localStorage.setItem('hxmas',S.xmas?'1':'0')}catch(e){}
+  applyXmasUI();build();toast(S.xmas?'🎄 聖誕模式已開啟':'聖誕模式已關閉')}
 function drawScreen(){
   const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
   x.fillStyle='#0f172a';x.fillRect(0,0,256,128);x.strokeStyle='#334155';x.lineWidth=6;x.strokeRect(3,3,250,122);
@@ -655,13 +731,15 @@ function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.
 let bq=0;function queueBuild(){if(!bq)bq=requestAnimationFrame(()=>{bq=0;build()})}
 function build(){
   disposeGroup(avatar);
+  const xm=xmasOn();
+  if(xm!==decoOn){decoOn=xm;buildDeco()}
   const auto=S.shapeMode==='auto',nb=bmi(),sf=nb>0?Math.max(-.15,(nb-22)*.03):0,sh=S.shape,cl=n=>Math.min(1.7,Math.max(.7,n));
   const sC=cl(1+(sh==='apple'||sh==='hourglass'?sf*.8:sf*.4)+(auto&&S.c>0?(S.c-88)*.006:0));
   const sB=cl(1+(sh==='apple'?sf*1.5:sh==='pear'?sf*1.2:sf*.8)+(auto&&S.wa>0?(S.wa-70)*.008:0));
   const sH=cl(1+(sh==='pear'||sh==='hourglass'?sf*1.5:sf*.6)+(auto&&S.hi>0?(S.hi-92)*.006:0));
   const bad=S.anim&&(nb>=24||(nb>0&&nb<18.5));
   const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.35});
-  const mt={skin:M(0xffdbac),blush:M(0xff9999),mask:M(0x111111),clothes:M(new THREE.Color(S.color)),white:M(0xffffff),black:new THREE.MeshBasicMaterial({color:0x1e293b}),eye:new THREE.MeshBasicMaterial({color:bad?0xef4444:S.anim?0xfacc15:0x4ade80})};
+  const mt={skin:M(0xffdbac),blush:M(0xff9999),mask:M(0x111111),clothes:M(new THREE.Color(effColor())),boot:M(0x1f1f1f),white:M(0xffffff),black:new THREE.MeshBasicMaterial({color:0x1e293b}),eye:new THREE.MeshBasicMaterial({color:bad?0xef4444:S.anim?0xfacc15:0x4ade80})};
   const sp=(r,m)=>new THREE.Mesh(new THREE.SphereGeometry(r,24,24),m);
   const cy=(a,b,h,m)=>new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,28),m);
   const at=(o,x,y,z)=>{o.position.set(x,y,z);return o};
@@ -671,14 +749,45 @@ function build(){
   head.add(at(new THREE.Mesh(new THREE.BoxGeometry(.8,.35,.3),mt.mask),0,.1,.45));
   [-1,1].forEach(s=>{const e=at(new THREE.Mesh(new THREE.BoxGeometry(.06,.12,.02),mt.eye),s*.15,.1,.61);e.rotation.z=s*(bad?.4:0);head.add(e)});
   if(S.g==='female'){const bow=new THREE.Group();bow.position.y=.55;bow.add(sp(.08,mt.clothes));
-    [-1,1].forEach(s=>{const w=at(new THREE.Mesh(new THREE.BoxGeometry(.25,.15,.1),mt.clothes),s*.15,.05,0);w.rotation.z=-s*.5;bow.add(w)});head.add(bow)}
+    [-1,1].forEach(s=>{const w=at(new THREE.Mesh(new THREE.BoxGeometry(.25,.15,.1),mt.clothes),s*.15,.05,0);w.rotation.z=-s*.5;bow.add(w)});
+    if(xm){bow.position.set(-.52,.12,.12);bow.rotation.y=Math.PI/2;bow.scale.setScalar(.8)}   // 聖誕模式：蝴蝶結移到頭側，讓位給帽子
+    head.add(bow)}
+  // 聖誕帽：紅色帽身 + 白色帽緣 + 會晃動的帽尖與白毛球
+  let tipG=null;
+  if(xm){
+    const red=M(0xc8102e),hat=new THREE.Group();
+    const brim=new THREE.Mesh(new THREE.TorusGeometry(.4,.09,12,32),mt.white);brim.rotation.x=Math.PI/2;brim.position.y=.38;hat.add(brim);
+    hat.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.27,.44,.5,28),red),0,.63,0));
+    tipG=new THREE.Group();tipG.position.set(0,.88,0);
+    tipG.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.1,.27,.42,24),red),0,.21,0));
+    tipG.add(at(sp(.13,mt.white),0,.5,0));
+    tipG.rotation.z=-.8;hat.add(tipG);hat.rotation.x=-.1;head.add(hat)}
   model.add(head);
   const ch=at(cy(.45,.5,.5,mt.clothes),0,2,0);ch.scale.set(sC,1,Math.min(sC,1.2));model.add(ch);
   const bd=Math.min(sB,1.3),be=at(cy(.5,.55,.5,mt.clothes),0,1.5,0);be.scale.set(sB,1,bd);model.add(be);
   const hp=at(cy(.55,.45,.5,mt.clothes),0,1,0);hp.scale.set(sH,1,Math.min(sH,1.2));model.add(hp);
   const pk=new THREE.Group();pk.position.set(0,1.5,.53*bd);
   pk.add(at(new THREE.Mesh(new THREE.BoxGeometry(.38,.025,.02),mt.black),0,.1,0));
-  const pb=at(new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.02,32,1,false,0,Math.PI),mt.white),0,.1,-.005);pb.rotation.set(Math.PI/2,Math.PI/2,0);pk.add(pb);model.add(pk);
+  const pb=at(new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.02,32,1,false,0,Math.PI),mt.white),0,.1,-.005);pb.rotation.set(Math.PI/2,Math.PI/2,0);pk.add(pb);if(!xm)model.add(pk);
+  if(xm){
+    const wTrim=M(0xffffff),beltM=M(0x151515),gold=M(0xfacc15);
+    // 腰間：白邊 + 黑腰帶 + 金色帶扣
+    const trim=at(cy(.53,.545,.15,wTrim),0,1.5,0);trim.scale.set(sB,1,bd);model.add(trim);
+    const bl=at(cy(.54,.553,.09,beltM),0,1.5,0);bl.scale.set(sB,1,bd);model.add(bl);
+    model.add(at(new THREE.Mesh(new THREE.BoxGeometry(.17,.13,.04),gold),0,1.5,.56*bd));
+    model.add(at(new THREE.Mesh(new THREE.BoxGeometry(.09,.06,.045),beltM),0,1.5,.562*bd));
+    // 下擺白毛邊
+    const hem=at(cy(.48,.462,.1,wTrim),0,.79,0);hem.scale.set(sH,1,Math.min(sH,1.2));model.add(hem);
+    // 圍巾：白色與互補色相間（衣服是紅色就配綠色），加一條垂下的尾巴
+    const sc1=M(0xffffff),sc2=M(effColor()===XRED?0x15803d:0xc8102e);
+    const scarf=new THREE.Group();scarf.position.y=2.22;scarf.scale.set(sC,1,Math.min(sC,1.2));
+    const ring=new THREE.Group();ring.rotation.x=Math.PI/2;
+    for(let i=0;i<12;i++){const sg=new THREE.Mesh(new THREE.TorusGeometry(.43,.1,10,8,Math.PI/6+.02),i%2?sc1:sc2);sg.rotation.z=i*Math.PI/6;ring.add(sg)}
+    scarf.add(ring);
+    const tail=new THREE.Group();tail.position.set(.22,-.22,.5);tail.rotation.z=.1;
+    tail.add(new THREE.Mesh(new THREE.BoxGeometry(.17,.42,.06),sc2));
+    [.06,-.08].forEach(y=>tail.add(at(new THREE.Mesh(new THREE.BoxGeometry(.175,.05,.065),sc1),0,y,0)));
+    scarf.add(tail);model.add(scarf)}
   const shX=.43*sC+.08,maxR=Math.max(.5*sC,.56*sB,.56*sH),nat=.22+Math.atan2(Math.max(0,maxR-shX)+.08,.7);
   
   const limbs = { armL: null, armR: null, legL: null, legR: null };
@@ -702,7 +811,7 @@ function build(){
       const lg = new THREE.Group();
       lg.position.set(side*.25*sH,.6,0);
       lg.add(at(cy(.15,.15,.7,mt.skin),0,-.1,0));
-      lg.add(at(new THREE.Mesh(new THREE.BoxGeometry(.22,.15,.38),mt.clothes),0,-.52,.08));
+      lg.add(at(new THREE.Mesh(new THREE.BoxGeometry(.22,.15,.38),xm?mt.boot:mt.clothes),0,-.52,.08));
       return lg;
   };
   
@@ -713,6 +822,7 @@ function build(){
   const t0=Date.now();
   
   upd=()=>{const t=(Date.now()-t0)/1e3;let a;
+    if(tipG){tipG.rotation.z=-.8+(S.anim?Math.sin(t*12)*.38:S.walk?Math.sin(t*8)*.14:Math.sin(t*2)*.05);tipG.rotation.x=S.anim?Math.cos(t*12)*.2:0}   // 帽尖與毛球跟著晃
     if(S.walk) {
         model.position.y = -1;
         model.position.x = 0;
@@ -743,22 +853,23 @@ function build(){
         limbs.legL.rotation.x = 0; limbs.legR.rotation.x = 0;
     }
   };
-  $('bubble').textContent=nb>=24?'太胖了...跳不動🥵':'太瘦了...沒力氣🤕';$('bubble').classList.toggle('hidden',!bad)}
+  const xmasHo=xm&&S.anim&&!bad;
+  $('bubble').textContent=xmasHo?xmasMsg:(nb>=24?'太胖了...跳不動🥵':'太瘦了...沒力氣🤕');$('bubble').classList.toggle('hidden',!(bad||xmasHo))}
 
 // 旋轉與點擊 (只在畫布上判定)
 let rotY=0,drag=false,moved=false,lx=0;
 const cv=ren.domElement;
 cv.addEventListener('pointerdown',e=>{drag=true;moved=false;lx=e.clientX;cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-lx;if(Math.abs(d)>2)moved=true;rotY+=d*.012;lx=e.clientX});
-cv.addEventListener('pointerup',()=>{drag=false;if(!moved&&!S.anim&&!S.walk){S.anim=true;build();setTimeout(()=>{S.anim=false;build()},2000)}});
+cv.addEventListener('pointerup',()=>{drag=false;if(!moved&&!S.anim&&!S.walk){xmasMsg=XMSGS[Math.random()*XMSGS.length|0];S.anim=true;build();setTimeout(()=>{S.anim=false;build()},2000)}});
 let rafId=0;
-function loop(){rafId=requestAnimationFrame(loop);main.rotation.y+=(rotY-main.rotation.y)*.1;upd();ren.render(scene,cam)}
+function loop(){rafId=requestAnimationFrame(loop);main.rotation.y+=(rotY-main.rotation.y)*.1;upd();updSnow();ren.render(scene,cam)}
 function startLoop(){if(!rafId)loop()}
 function stopLoop(){cancelAnimationFrame(rafId);rafId=0}
 document.addEventListener('visibilitychange',()=>document.hidden?stopLoop():startLoop());
 startLoop();
 
-resize();drawScreen();build();refresh();
+resize();drawScreen();build();refresh();applyXmasUI();
 new ResizeObserver(resize).observe(mount);
 
 /* ===== 雲端儲存 (Firebase Authentication + Firestore REST) ===== */
