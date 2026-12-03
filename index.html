@@ -764,7 +764,7 @@ new ResizeObserver(resize).observe(mount);
 /* ===== 雲端儲存 (Firebase Authentication + Firestore REST) ===== */
 // 注意：apiKey 本來就會出現在前端，真正的保護是 Firestore 安全規則（見 firestore.rules）
 //       以及在 Google Cloud 主控台把這把 key 限制為只能從你的網域使用。
-const CLOUD={projectId:'isjsqw-775a2',apiKey:'AIzaSyDdYaS2vfRxoAh4j1sXXAvrF4R6M5ValXM'};
+const CLOUD={projectId:'isjsqw-775a2',apiKey:'AIzaSyA0ElBlmneM8NhR3c40EQQCIH9fm-UTv30'};
 const cloudOn=()=>!!(CLOUD.projectId&&CLOUD.apiKey);
 let U=null,lastSnap='',busy=false;
 let AUTH=null,idToken='',idExp=0;          // AUTH = {refreshToken, uid, email}
