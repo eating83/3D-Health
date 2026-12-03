@@ -203,7 +203,12 @@ input[type=number],select{outline:none}
         </div>
         <div id="diet" class="bg-orange-50 rounded-2xl p-4 space-y-3"></div>
         <h3 class="text-base font-black flex items-center justify-between pt-2"><span>🏃 一週運動</span><span id="wkTag" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700"></span></h3>
+        <div class="flex items-center justify-between gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-3.5 py-2.5">
+          <div class="min-w-0"><div class="text-sm font-black text-blue-800">💧 低衝擊模式</div><div id="lowHint" class="text-[11px] text-slate-600 leading-relaxed"></div></div>
+          <button id="lowSw" type="button" role="switch" aria-checked="false" onclick="toggleLow()"></button>
+        </div>
         <div id="work" class="bg-blue-50 rounded-2xl p-4 space-y-3"></div>
+        <div class="text-[11px] text-slate-600 leading-relaxed bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">⚠️ 運動前請先暖身 5–10 分鐘。有膝、髖、腰或心血管問題、懷孕或身體不適時，請先詢問醫師或物理治療師。若出現胸痛、頭暈、喘不過氣或關節疼痛，請立即停止。動作僅供參考，請依自身狀況調整強度。</div>
       </div>
 
       <!-- 活動 -->
@@ -324,17 +329,35 @@ pear:['徒手深蹲 4x15 + 分腿蹲 每側12','飛輪或快走 (40分) + 臀腿
 hourglass:['全身循環訓練 (30分) + 棒式 3組','慢跑或有氧舞蹈 (40分)','啞鈴深蹲推舉 4組 + 伏地挺身 3組','恢復：皮拉提斯 (30分)','HIIT (20分) + 臀橋 3組','游泳或騎車 (45分)','休息：全身伸展與深呼吸'],
 rectangle:['深蹲 + 彈力帶側走 4組','快走 (35分) + 側腹捲腹 4組','彈力帶划船 + 側平举 4組','恢復：瑜珈體態雕塑 (30分)','保加利亞分腿蹲 3組 + 俄羅斯轉體 4組','全身燃脂操 (35分) + 平板支撐','休息：散步 30分與筋膜放鬆'],
 maintain:['快走或慢跑 30分','核心喚醒：死蟲式+鳥狗式+棒式 (20分)','瑜珈或皮拉提斯 (40分)','恢復：散步 6000步 + 肩頸伸展','彈力帶或輕啞鈴全身 (30分)','騎單車、健行或游泳 (45分)','休息：全身滾筒按摩']};
+const WORK_LOW={
+apple:['低衝擊循環：椅子深蹲、牆壁伏地挺身、原地抬膝踏步 (20分) + 核心捲腹 3組','快走 (45分) + 死蟲式','站姿交替抬膝摸手 4組 + 棒式 (可改跪姿) 30–60秒','恢復：筋膜放鬆與瑜珈 (30分)','固定式腳踏車或橢圓機 (25分) + 俄羅斯轉體 4組 (腳著地)','游泳、水中走路或橢圓機 (40分) + 側棒式 (可改跪姿)','休息：飯後散步 30分'],
+pear:['椅子深蹲 4x12 + 靠牆半蹲 3組 + 扶椅分腿蹲 每側10','飛輪或快走 (40分) + 臀腿拉筋','相撲深蹲 (淺蹲) 4組 + 側臥抬腿 20下','恢復：下肢滾筒與瑜珈 (30分)','臀橋 4x20 + 固定式腳踏車或橢圓機 (30分)','扶椅後腳抬高蹲 3組 (淺蹲) + 站姿側抬腿與側向踏步 (15分，不跳)','休息：泡腳與腿部按摩'],
+hourglass:['低衝擊全身循環 (30分，不跳) + 棒式 3組 (可改跪姿)','快走或低衝擊有氧舞蹈 (40分)','啞鈴椅子深蹲推舉 4組 + 牆壁或跪姿伏地挺身 3組','恢復：皮拉提斯 (30分)','低衝擊間歇 (快走或騎車：快 1分 + 慢 2分，共 6 輪) + 臀橋 3組','游泳或騎車 (45分)','休息：全身伸展與深呼吸'],
+rectangle:['椅子深蹲 + 彈力帶側走 4組','快走 (35分) + 側腹捲腹 4組','彈力帶划船 + 側平舉 4組','恢復：瑜珈體態雕塑 (30分)','扶椅分腿蹲 (淺蹲) 3組 + 俄羅斯轉體 4組 (腳著地)','低衝擊燃脂操 (35分，不跳) + 跪姿或平板支撐','休息：散步 30分與筋膜放鬆'],
+maintain:['快走 30分','核心喚醒：死蟲式+鳥狗式+棒式 (20分)','瑜珈或皮拉提斯 (40分)','恢復：散步 6000步 + 肩頸伸展','彈力帶或輕啞鈴全身 (30分)','騎單車、健行或游泳 (45分)','休息：全身滾筒按摩']};
 const SHAPES=[['apple','🍎 蘋果型','脂肪集中於腹部與上半身'],['pear','🍐 梨型','脂肪集中於臀部與大腿'],['hourglass','⏳ 沙漏型','胸臀豐滿、腰線明顯'],['rectangle','📏 直筒型','上下身均勻、腰線較平']];
 
-const S={h:0,w:0,age:0,c:0,wa:0,hi:0,g:'female',shape:'apple',act:1.2,goal:8000,diet:'standard',rec:[],stepRec:[],shapeMode:'manual',color:COLORS[0],anim:false,walk:false,tab:'data',falls:[]};
+const S={h:0,w:0,age:0,c:0,wa:0,hi:0,g:'female',shape:'apple',act:1.2,goal:8000,diet:'standard',rec:[],stepRec:[],shapeMode:'manual',color:COLORS[0],anim:false,walk:false,tab:'data',falls:[],low:null};
 try{const r=JSON.parse(localStorage.getItem('hrec')||'[]');if(Array.isArray(r))S.rec=r}catch(e){}
 try{const sr=JSON.parse(localStorage.getItem('hsteprec')||'[]');if(Array.isArray(sr))S.stepRec=sr}catch(e){}
 try{const g=+localStorage.getItem('hgoal');if(g>=500&&g<=100000)S.goal=Math.round(g)}catch(e){}
 try{const f=JSON.parse(localStorage.getItem('hfalls')||'[]');
   if(Array.isArray(f))S.falls=f.filter(x=>x&&isFinite(+x.ts)).map(x=>({id:String(x.id).slice(0,24),ts:+x.ts,status:['ok','timeout','late','pending'].includes(x.status)?x.status:'timeout'})).slice(-30);
   S.falls.forEach(x=>{if(x.status==='pending'&&Date.now()-x.ts>120000)x.status='timeout'})}catch(e){}
+try{const l=localStorage.getItem('hlow');if(l==='1')S.low=true;else if(l==='0')S.low=false}catch(e){}
 function GOAL(){return S.goal||8000}
-function save(){try{localStorage.setItem('hrec',JSON.stringify(S.rec));localStorage.setItem('hsteprec',JSON.stringify(S.stepRec));localStorage.setItem('hgoal',String(S.goal));localStorage.setItem('hfalls',JSON.stringify(S.falls))}catch(e){}}
+// 步幅（cm）：有身高用身高×0.415，否則 70 cm
+function strideCm(){return S.h>0?S.h*0.415:70}
+// 步行淨消耗（kcal）≈ 0.6 × 體重(kg) × 距離(km)；沒輸入體重時以 60 kg 估算
+function stepKcal(n){const w=S.w>0?S.w:60;return Math.max(0,Math.round((+n||0)*strideCm()/100000*w*0.6))}
+// 低衝擊模式：使用者沒手動選過時，BMI≥27 或 60 歲以上自動開啟
+function lowImpactOn(){return S.low!==null?S.low:(bmi()>=27||S.age>=60)}
+function toggleLow(){S.low=!lowImpactOn();save();renderPlan();toast(S.low?'已切換為低衝擊運動':'已切換為一般強度運動')}
+function paintLow(low,b){
+  const sw=$('lowSw');sw.setAttribute('aria-checked',low?'true':'false');sw.textContent=low?'開':'關';
+  sw.className='shrink-0 px-3.5 py-1.5 rounded-full text-xs font-black active:scale-95 '+(low?'bg-blue-600 text-white':'bg-slate-200 text-slate-600');
+  $('lowHint').textContent=S.low===null?(low?'已依你的資料自動開啟（BMI≥27 或 60 歲以上）':'BMI≥27 或 60 歲以上會自動開啟'):(low?'不跳躍、不跑步，保護膝蓋與關節':(b>=27?'⚠️ BMI 偏高，建議先改用低衝擊':'一般強度，含跳躍與跑步動作'))}
+function save(){try{localStorage.setItem('hrec',JSON.stringify(S.rec));localStorage.setItem('hsteprec',JSON.stringify(S.stepRec));localStorage.setItem('hgoal',String(S.goal));localStorage.setItem('hfalls',JSON.stringify(S.falls));if(S.low===null)localStorage.removeItem('hlow');else localStorage.setItem('hlow',S.low?'1':'0')}catch(e){}}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2500)}
 
 // ---------- UI 組裝 ----------
@@ -442,7 +465,7 @@ function saveStepState() {
 function upsertStepRecord(key, date, steps) {
   const st = Math.max(0, Math.round(+steps || 0));
   if (st <= 0) return;
-  const kcal = Math.round(st * 0.04);
+  const kcal = stepKcal(st);
   const idx = S.stepRec.findIndex(r => r.key === key);
   if (idx >= 0) {
     S.stepRec[idx].steps = st;
@@ -558,7 +581,7 @@ function renderPlan(){
   else $('meta').innerHTML='<div class="bg-slate-100 p-4 rounded-2xl text-center text-xs font-bold text-slate-500">請先在「資料」輸入身高、體重與年齡，解鎖熱量與營養素計算！</div>';
   $('diet').innerHTML=weekDiet().map((f,i)=>`<div class="flex gap-3 ${i<6?'border-b border-orange-100 pb-3':''}"><div class="font-black text-orange-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700 whitespace-pre-line">${menu(f)}</div></div>`).join('');
   const loss=b>23.5;$('wkTag').textContent=loss?'🔥 減脂菜單':'✨ 體態維持';
-  $('work').innerHTML=(loss?WORK[S.shape]:WORK.maintain).map((x,i)=>`<div class="flex gap-3 ${i<6?'border-b border-blue-100 pb-3':''}"><div class="font-black text-blue-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700">${x}</div></div>`).join('')}
+  const low=lowImpactOn();paintLow(low,b);const WK=low?WORK_LOW:WORK;$('work').innerHTML=(loss?WK[S.shape]:WK.maintain).map((x,i)=>`<div class="flex gap-3 ${i<6?'border-b border-blue-100 pb-3':''}"><div class="font-black text-blue-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700">${x}</div></div>`).join('')}
 function stepChartHTML(){
   const SR=S.stepRec.slice(-7);
   if(!SR.length){
@@ -598,7 +621,7 @@ function renderTrend(){
     const badge=r.steps>=GOAL()
       ?`<span class="text-[11px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md">達標 🎉</span>`
       :`<span class="text-[11px] font-bold px-2 py-0.5 bg-orange-50 text-orange-600 rounded-md">${pct}%</span>`;
-    return `<div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 flex justify-between items-center"><span class="text-xs font-bold text-slate-500">${r.date}</span><span class="flex items-center gap-2.5"><span class="text-[11px] text-slate-400">🔥 ${r.kcal||Math.round(r.steps*0.04)} kcal</span><b class="text-sm font-black">${r.steps.toLocaleString()} 步</b>${badge}</span></div>`;
+    return `<div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 flex justify-between items-center"><span class="text-xs font-bold text-slate-500">${r.date}</span><span class="flex items-center gap-2.5"><span class="text-[11px] text-slate-400">🔥 ${r.kcal||stepKcal(r.steps)} kcal</span><b class="text-sm font-black">${r.steps.toLocaleString()} 步</b>${badge}</span></div>`;
   }).join(''):'';
 }
 
@@ -741,7 +764,7 @@ new ResizeObserver(resize).observe(mount);
 /* ===== 雲端儲存 (Firebase Authentication + Firestore REST) ===== */
 // 注意：apiKey 本來就會出現在前端，真正的保護是 Firestore 安全規則（見 firestore.rules）
 //       以及在 Google Cloud 主控台把這把 key 限制為只能從你的網域使用。
-const CLOUD={projectId:'isjsqw-775a2',apiKey:'AIzaSyA0ElBlmneM8NhR3c40EQQCIH9fm-UTv30'};
+const CLOUD={projectId:'isjsqw-775a2',apiKey:'AIzaSyDdYaS2vfRxoAh4j1sXXAvrF4R6M5ValXM'};
 const cloudOn=()=>!!(CLOUD.projectId&&CLOUD.apiKey);
 let U=null,lastSnap='',busy=false;
 let AUTH=null,idToken='',idExp=0;          // AUTH = {refreshToken, uid, email}
@@ -831,7 +854,7 @@ async function cloudDel(){
     cloudOut(true);cmsg('✅ 雲端帳號與資料已刪除')}
   catch(e){cmsg('⚠️ 刪除失敗：'+authErrText(e.message))}}
 
-function snap(){return JSON.stringify({h:S.h,w:S.w,age:S.age,c:S.c,wa:S.wa,hi:S.hi,g:S.g,shape:S.shape,shapeMode:S.shapeMode,act:S.act,diet:S.diet,color:S.color,rec:S.rec,stepRec:S.stepRec,goal:S.goal,falls:S.falls})}
+function snap(){return JSON.stringify({h:S.h,w:S.w,age:S.age,c:S.c,wa:S.wa,hi:S.hi,g:S.g,shape:S.shape,shapeMode:S.shapeMode,act:S.act,diet:S.diet,color:S.color,rec:S.rec,stepRec:S.stepRec,goal:S.goal,falls:S.falls,low:S.low})}
 function applyData(d){
   ['h','w','age','c','wa','hi'].forEach(k=>{const v=+d[k];S[k]=isFinite(v)&&v>0&&v<1000?v:0});
   S.act=[1.2,1.375,1.55,1.725].includes(+d.act)?+d.act:1.2;
@@ -840,6 +863,7 @@ function applyData(d){
   S.shapeMode=d.shapeMode==='auto'?'auto':'manual';
   S.diet=['standard','vegetarian','fasting168'].includes(d.diet)?d.diet:'standard';
   if(COLORS.includes(d.color))S.color=d.color;
+  if(d.low===true||d.low===false)S.low=d.low;
   {const cloudRec=(Array.isArray(d.rec)?d.rec:[]).slice(-200).filter(r=>r&&isFinite(+r.weight)).map(r=>({id:+r.id||Date.now(),time:String(r.time||'').replace(/[^0-9:]/g,'').slice(0,8),weight:+r.weight,bmi:+r.bmi||0}));
    const m=new Map();[...cloudRec,...S.rec].forEach(r=>m.set(r.id,r));   // 依 id 合併，本機未同步的紀錄不會被蓋掉
    S.rec=[...m.values()].sort((a,b)=>a.id-b.id).slice(-200)}
@@ -847,7 +871,7 @@ function applyData(d){
    const m=new Map();[...cloudFalls,...S.falls].forEach(f=>m.set(f.id,f));
    S.falls=[...m.values()].sort((a,b)=>a.ts-b.ts).slice(-30)}
   {const g=+d.goal;if(g>=500&&g<=100000)S.goal=Math.round(g)}
-  const cloudSteps=(Array.isArray(d.stepRec)?d.stepRec:[]).slice(-30).filter(r=>r&&r.key&&isFinite(+r.steps)).map(r=>({key:String(r.key).slice(0,10),date:String(r.date||'').slice(0,5),steps:+r.steps||0,kcal:+r.kcal||Math.round((+r.steps||0)*0.04)}));
+  const cloudSteps=(Array.isArray(d.stepRec)?d.stepRec:[]).slice(-30).filter(r=>r&&r.key&&isFinite(+r.steps)).map(r=>({key:String(r.key).slice(0,10),date:String(r.date||'').slice(0,5),steps:+r.steps||0,kcal:+r.kcal||stepKcal(+r.steps||0)}));
 
   const stepMap = new Map();
   [...S.stepRec, ...cloudSteps].forEach(r => {
@@ -907,9 +931,9 @@ function drawAct(){
   $('aBar').style.width=pct+'%';
   $('aPct').textContent='目標 '+goal.toLocaleString()+' 步 · 已達成 '+pct+'%';
   $('aGoal').textContent=goal.toLocaleString();
-  {const stride=S.h>0?S.h*0.415:70;$('aDist').textContent=(st*stride/100000).toFixed(2);$('aDistNote').textContent=S.h>0?'':'（尚未輸入身高，以步幅 70 cm 估算）'}
+  {$('aDist').textContent=(st*strideCm()/100000).toFixed(2);$('aDistNote').textContent=(S.h>0&&S.w>0)?'熱量為依體重與步幅估算的步行淨消耗（不含基礎代謝），僅供參考':'尚未輸入'+(S.h>0?'':'身高')+(S.h>0||S.w>0?'':'、')+(S.w>0?'':'體重')+'，暫以'+(S.h>0?'':'步幅 70 cm ')+(S.w>0?'':'體重 60 kg ')+'估算'}
   $('actChart').innerHTML=stepChartHTML();
-  $('aKcal').textContent=Math.round(st*0.04);
+  $('aKcal').textContent=stepKcal(st);
   
   let sub='尚未收到裝置資料';
   if(ACT_ERR)sub='⚠️ '+ACT_ERR;
@@ -936,8 +960,7 @@ function goalRender(keepInput){
   document.querySelectorAll('#goalChips button').forEach(b=>{
     const on=+b.dataset.g===goalDraft;
     b.className='px-3 py-1.5 rounded-full text-xs font-bold active:scale-95 '+(on?'bg-indigo-600 text-white':'bg-slate-100 text-slate-600')});
-  const stride=S.h>0?S.h*0.415:70;
-  $('goalInfo').textContent='約 '+(goalDraft*stride/100000).toFixed(1)+' km · 約 '+Math.round(goalDraft*0.04)+' kcal'}
+  $('goalInfo').textContent='約 '+(goalDraft*strideCm()/100000).toFixed(1)+' km · 約 '+stepKcal(goalDraft)+' kcal'}
 function setGoal(){
   goalDraft=GOAL();
   $('goalChips').innerHTML=[5000,8000,10000,12000].map(g=>`<button data-g="${g}" onclick="goalPick(${g})">${g.toLocaleString()}</button>`).join('');
