@@ -1,6 +1,6 @@
 /* 動滋動滋 Service Worker：離線可開啟（第一次連網後會把網頁與 CDN 腳本存起來）
    更新網頁後，請把下面的版本號加 1，舊的快取才會被清掉。 */
-const VER = 'dzdz-v3';
+const VER = 'dzdz-v4';
 const CACHE = VER;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const CDN_URLS = [

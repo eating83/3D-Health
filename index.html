@@ -319,14 +319,30 @@ DIET.forEach(f=>f.split('\n').forEach((l,i)=>DP[i].push(l)));
 DP[0].push('早餐：燕麥片＋無糖豆漿＋香蕉','早餐：全麥饅頭＋水煮蛋＋無糖豆漿','早餐：無糖優格＋水果＋堅果');
 DP[1].push('午餐：自助餐：滷雞胸肉、燙青菜、炒豆芽、糙米飯','午餐：自助餐：蒸魚、燙地瓜葉、炒時蔬、白飯','午餐：自助餐：瘦肉片炒青椒、炒木耳、燙青菜、糙米飯');
 DP[2].push('晚餐：蒜炒花椰菜、蒸蛋、板豆腐','晚餐：蔬菜豆腐湯、涼拌小黃瓜、水煮蛋','晚餐：絲瓜蛤蜊湯、燙青菜、滷豆腐');
+// ---- 依 BMI 分三種目標：減重 / 維持 / 增重（<18.5 增重、18.5–<24 維持、≥24 減重）----
+const dietGoal=b=>!b?'maintain':b<18.5?'gain':b<24?'maintain':'lose';
+const GOALS={
+lose:{tag:'🔥 減脂菜單',cls:'bg-orange-100 text-orange-800',txt:'減重：每天比消耗少約 400 大卡，菜色低油、高蛋白、多蔬菜。建議每週減 0.25–0.5 公斤，不要快速節食。'},
+maintain:{tag:'✨ 體態維持',cls:'bg-emerald-100 text-emerald-800',txt:'維持：攝取量約等於消耗量，三餐均衡、澱粉蛋白蔬菜都要吃到。'},
+gain:{tag:'💪 增肌增重',cls:'bg-sky-100 text-sky-800',txt:'增重：每天比消耗多約 300 大卡，多吃優質蛋白與全穀，並搭配肌力訓練長肌肉而不是只長脂肪。每週增 0.25–0.5 公斤即可；若不是刻意瘦、近期無故變瘦，建議就醫檢查。'}};
+const DPM=[[],[],[]]; // 維持：份量適中、三大營養素均衡
+DPM[0].push('早餐：全麥吐司夾蛋＋無糖豆漿＋水果','早餐：燕麥粥＋水煮蛋＋香蕉','早餐：雜糧饅頭＋豆漿＋小番茄','早餐：地瓜＋水煮蛋＋無糖優格','早餐：蔬菜蛋餅＋無糖豆漿','早餐：燕麥片＋牛奶＋堅果','早餐：全麥三明治(蛋、生菜)＋無糖豆漿');
+DPM[1].push('午餐：自助餐：滷雞腿(去皮)、燙青菜、炒高麗菜、糙米飯','午餐：自助餐：清蒸魚、炒空心菜、滷蘿蔔、白飯','午餐：自助餐：滷雞胸肉、炒青江菜、玉米筍、糙米飯','午餐：自助餐：瘦肉片炒青椒、炒木耳、燙青菜、糙米飯','午餐：自助餐：烤鯖魚、燙地瓜葉、滷豆腐、白飯','午餐：雞肉絲拌麵＋燙青菜＋滷蛋','午餐：自助餐：蒸魚、炒時蔬、豆干、糙米飯');
+DPM[2].push('晚餐：糙米飯半碗、蒸蛋、清炒花椰菜、豆腐湯','晚餐：地瓜、滷雞胸肉、燙青菜、紫菜蛋花湯','晚餐：蔬菜豆腐湯、涼拌小黃瓜、水煮蛋、小飯糰','晚餐：絲瓜蛤蜊湯、燙青菜、滷豆腐、半碗糙米飯','晚餐：清蒸魚、炒高麗菜、白飯半碗','晚餐：雞肉絲炒時蔬、玉米濃湯(無奶油)','晚餐：蒜炒花椰菜、蒸蛋、板豆腐、地瓜');
+const DPG=[[],[],[],[]]; // 增重：熱量與蛋白質較高，另有一份加餐
+DPG[0].push('早餐：厚片吐司夾蛋與起司＋鮮奶＋香蕉','早餐：燕麥粥加牛奶＋水煮蛋2顆＋堅果一把','早餐：飯糰(加蛋)＋無糖豆漿＋水果','早餐：全麥饅頭夾蛋＋鮮奶＋地瓜','早餐：蛋餅加起司＋豆漿＋香蕉','早餐：燕麥片＋牛奶＋花生醬吐司','早餐：地瓜＋水煮蛋2顆＋無糖優格＋堅果');
+DPG[1].push('午餐：自助餐：滷雞腿、燙青菜、滷蛋、炒時蔬、白飯一碗半','午餐：自助餐：烤鯖魚、滷豆腐、炒青江菜、糙米飯一碗半','午餐：雞肉絲炒飯＋荷包蛋＋燙青菜＋蛋花湯','午餐：自助餐：瘦肉片炒青椒、豆干、滷蛋、白飯一碗半','午餐：蒸魚、滷豆腐、炒高麗菜、糙米飯一碗半','午餐：雞肉絲拌麵＋滷蛋＋燙青菜＋豆漿','午餐：自助餐：滷雞胸肉、炒木耳、玉米、白飯一碗半');
+DPG[2].push('晚餐：糙米飯一碗、清蒸魚、蒸蛋、炒青菜、豆腐湯','晚餐：地瓜一條、滷雞腿、燙青菜、紫菜蛋花湯','晚餐：雞肉絲炒時蔬＋白飯一碗＋滷豆腐','晚餐：絲瓜蛤蜊湯、滷豆腐、蒸蛋、白飯一碗','晚餐：烤鯖魚、炒花椰菜、水煮蛋、糙米飯一碗','晚餐：瘦肉片豆腐煲＋燙青菜＋白飯一碗','晚餐：蔬菜蛋炒飯＋豆腐味噌湯＋小魚乾拌菜');
+DPG[3].push('加餐：牛奶＋全麥餅乾','加餐：香蕉＋一把堅果','加餐：無糖優格＋水果＋燕麥','加餐：豆漿＋地瓜','加餐：起司＋全麥吐司','加餐：水煮蛋＋鮮奶','加餐：花生醬吐司＋牛奶');
 const wkId=()=>{const d=new Date(),day=Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);return Math.floor((day+3)/7)}; // 以當地時間的週一 00:00 為一週的開始
 let MS=null;
 try{const m=JSON.parse(localStorage.getItem('hmeal')||'null');if(m&&m.w===wkId()&&isFinite(m.s))MS=m.s}catch(e){}
 const mealSeed=()=>MS!==null?MS:wkId()*7919+13; // 沒按過按鈕：每週自動換一組
 function rnd(seed){let s=(seed>>>0)%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647}
-function weekDiet(){
+function weekDiet(goal){
   const sd=mealSeed();
-  const sh=DP.map((pool,k)=>{const r=rnd(sd+k*101),a=[...pool];
+  const pools=goal==='gain'?DPG:goal==='maintain'?DPM:DP;
+  const sh=pools.map((pool,k)=>{const r=rnd(sd+k*101),a=[...pool];
     for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a});
   return DAYS.map((_,i)=>sh.map(a=>a[i]).join('\n'))}
 function shuffleMeals(){
@@ -339,12 +355,14 @@ apple:['全身 HIIT 燃脂 (20分) + 核心捲腹 3組','快走或超慢跑 (45�
 pear:['徒手深蹲 4x15 + 分腿蹲 每側12','飛輪或快走 (40分) + 臀腿拉筋','相撲深蹲 4組 + 側臥抬腿 20下','恢復：下肢滾筒與瑜珈 (30分)','臀橋 4x20 + 階梯有氧 (30分)','後腳抬高蹲 3組 + 開合跳 (20分)','休息：泡腳與腿部按摩'],
 hourglass:['全身循環訓練 (30分) + 棒式 3組','慢跑或有氧舞蹈 (40分)','啞鈴深蹲推舉 4組 + 伏地挺身 3組','恢復：皮拉提斯 (30分)','HIIT (20分) + 臀橋 3組','游泳或騎車 (45分)','休息：全身伸展與深呼吸'],
 rectangle:['深蹲 + 彈力帶側走 4組','快走 (35分) + 側腹捲腹 4組','彈力帶划船 + 側平举 4組','恢復：瑜珈體態雕塑 (30分)','保加利亞分腿蹲 3組 + 俄羅斯轉體 4組','全身燃脂操 (35分) + 平板支撐','休息：散步 30分與筋膜放鬆'],
+gain:['全身肌力：深蹲、伏地挺身、划船 各4組 (8–12下)','核心與肩背：棒式、啞鈴肩推、鳥狗式 (35分)','休息或輕鬆散步 20分 (保留體力長肌肉)','下肢肌力：深蹲、羅馬尼亞硬舉、臀橋 各4組','上肢肌力：伏地挺身、彈力帶划船、二頭三頭 各3–4組','全身循環肌力 (40分) + 伸展 10分','休息：充足睡眠，訓練後 1 小時內補充蛋白質'],
 maintain:['快走或慢跑 30分','核心喚醒：死蟲式+鳥狗式+棒式 (20分)','瑜珈或皮拉提斯 (40分)','恢復：散步 6000步 + 肩頸伸展','彈力帶或輕啞鈴全身 (30分)','騎單車、健行或游泳 (45分)','休息：全身滾筒按摩']};
 const WORK_LOW={
 apple:['低衝擊循環：椅子深蹲、牆壁伏地挺身、原地抬膝踏步 (20分) + 核心捲腹 3組','快走 (45分) + 死蟲式','站姿交替抬膝摸手 4組 + 棒式 (可改跪姿) 30–60秒','恢復：筋膜放鬆與瑜珈 (30分)','固定式腳踏車或橢圓機 (25分) + 俄羅斯轉體 4組 (腳著地)','游泳、水中走路或橢圓機 (40分) + 側棒式 (可改跪姿)','休息：飯後散步 30分'],
 pear:['椅子深蹲 4x12 + 靠牆半蹲 3組 + 扶椅分腿蹲 每側10','飛輪或快走 (40分) + 臀腿拉筋','相撲深蹲 (淺蹲) 4組 + 側臥抬腿 20下','恢復：下肢滾筒與瑜珈 (30分)','臀橋 4x20 + 固定式腳踏車或橢圓機 (30分)','扶椅後腳抬高蹲 3組 (淺蹲) + 站姿側抬腿與側向踏步 (15分，不跳)','休息：泡腳與腿部按摩'],
 hourglass:['低衝擊全身循環 (30分，不跳) + 棒式 3組 (可改跪姿)','快走或低衝擊有氧舞蹈 (40分)','啞鈴椅子深蹲推舉 4組 + 牆壁或跪姿伏地挺身 3組','恢復：皮拉提斯 (30分)','低衝擊間歇 (快走或騎車：快 1分 + 慢 2分，共 6 輪) + 臀橋 3組','游泳或騎車 (45分)','休息：全身伸展與深呼吸'],
 rectangle:['椅子深蹲 + 彈力帶側走 4組','快走 (35分) + 側腹捲腹 4組','彈力帶划船 + 側平舉 4組','恢復：瑜珈體態雕塑 (30分)','扶椅分腿蹲 (淺蹲) 3組 + 俄羅斯轉體 4組 (腳著地)','低衝擊燃脂操 (35分，不跳) + 跪姿或平板支撐','休息：散步 30分與筋膜放鬆'],
+gain:['低衝擊肌力：椅子深蹲、牆壁伏地挺身、彈力帶划船 各3–4組','核心與肩背：跪姿棒式、啞鈴肩推、鳥狗式 (35分)','休息或輕鬆散步 20分','下肢肌力：靠牆半蹲、臀橋、扶椅分腿蹲 各3–4組','上肢肌力：跪姿伏地挺身、彈力帶划船、二頭三頭 各3組','全身循環肌力 (低衝擊 40分) + 伸展 10分','休息：充足睡眠，訓練後 1 小時內補充蛋白質'],
 maintain:['快走 30分','核心喚醒：死蟲式+鳥狗式+棒式 (20分)','瑜珈或皮拉提斯 (40分)','恢復：散步 6000步 + 肩頸伸展','彈力帶或輕啞鈴全身 (30分)','騎單車、健行或游泳 (45分)','休息：全身滾筒按摩']};
 const SHAPES=[['apple','🍎 蘋果型','脂肪集中於腹部與上半身'],['pear','🍐 梨型','脂肪集中於臀部與大腿'],['hourglass','⏳ 沙漏型','胸臀豐滿、腰線明顯'],['rectangle','📏 直筒型','上下身均勻、腰線較平']];
 
@@ -598,20 +616,23 @@ function refresh(){if(S.shapeMode==='auto')autoShape();paintShapes();
   drawScreen();queueBuild();if(S.tab==='plan')renderPlan()}
 
 function menu(t){
-  if(S.diet==='vegetarian')return t.replace(/滷雞腿\(去皮\)|滷雞胸肉|雞肉絲|瘦肉片/g,'豆干').replace(/清蒸魚|烤鯖魚|蒸魚/g,'烤麩').replace(/蛤蜊/g,'菇');
-  if(S.diet==='fasting168')return t.replace('早餐：','12:00 第一餐：').replace('午餐：','15:00 輕食點心：').replace('晚餐：','19:00 第二餐：');
+  if(S.diet==='vegetarian')return t.replace(/滷雞腿(\(去皮\))?|滷雞胸肉|雞肉絲|瘦肉片/g,'豆干').replace(/小魚乾/g,'海帶芽').replace(/清蒸魚|烤鯖魚|蒸魚/g,'烤麩').replace(/蛤蜊/g,'菇');
+  if(S.diet==='fasting168')return t.replace('早餐：','12:00 第一餐：').replace('午餐：','15:00 輕食點心：').replace('晚餐：','19:00 第二餐：').replace('加餐：','17:00 加餐：');
   return t}
 function renderPlan(){
   document.querySelectorAll('#dietSw button').forEach(b=>{const on=b.dataset.d===S.diet;b.className='px-2 py-1 text-xs font-bold rounded-md '+(on?'bg-white text-slate-800 shadow-sm':'text-slate-400')});
   const b=bmi();
   if(S.h>0&&S.w>0&&S.age>0){
     const bmr=Math.round(10*S.w+6.25*S.h-5*S.age+(S.g==='male'?5:-161)),tdee=Math.round(bmr*S.act),
-    tc=b>=24?Math.max(1200,tdee-400):b<18.5?tdee+300:tdee;
-    $('meta').innerHTML=`<div class="bg-slate-900 text-white p-4 rounded-2xl space-y-3"><div class="flex justify-between border-b border-slate-800 pb-2.5"><div><div class="text-[10px] text-slate-400 font-bold">基礎代謝 (BMR)</div><div class="text-lg font-black">${bmr} <span class="text-xs font-normal text-slate-400">kcal</span></div></div><div class="text-right"><div class="text-[10px] text-slate-400 font-bold">每日消耗 (TDEE)</div><div class="text-lg font-black text-emerald-400">${tdee} <span class="text-xs font-normal text-slate-400">kcal</span></div></div></div><div class="text-xs text-slate-300">🎯 建議每日攝取 <span class="text-amber-400 font-black">${tc} 大卡</span></div><div class="grid grid-cols-3 gap-2 text-center">${[['🍗 蛋白質',Math.round(tc*.3/4),'text-rose-400'],['🍚 碳水',Math.round(tc*.4/4),'text-sky-400'],['🥑 油脂',Math.round(tc*.3/9),'text-amber-400']].map(x=>`<div class="bg-slate-800 p-2 rounded-xl"><div class="text-[10px] text-slate-400">${x[0]}</div><div class="text-sm font-black ${x[2]}">${x[1]}g</div></div>`).join('')}</div></div>`}
+    goal=dietGoal(b),floor=S.g==='male'?1500:1200,
+    tc=goal==='lose'?Math.max(floor,tdee-400):goal==='gain'?tdee+300:tdee,
+    mac=goal==='gain'?[.2,.5,.3]:goal==='maintain'?[.25,.5,.25]:[.3,.4,.3];
+    $('meta').innerHTML=`<div class="bg-slate-900 text-white p-4 rounded-2xl space-y-3"><div class="flex justify-between border-b border-slate-800 pb-2.5"><div><div class="text-[10px] text-slate-400 font-bold">基礎代謝 (BMR)</div><div class="text-lg font-black">${bmr} <span class="text-xs font-normal text-slate-400">kcal</span></div></div><div class="text-right"><div class="text-[10px] text-slate-400 font-bold">每日消耗 (TDEE)</div><div class="text-lg font-black text-emerald-400">${tdee} <span class="text-xs font-normal text-slate-400">kcal</span></div></div></div><div class="text-xs text-slate-300">🎯 建議每日攝取 <span class="text-amber-400 font-black">${tc} 大卡</span></div><div class="grid grid-cols-3 gap-2 text-center">${[['🍗 蛋白質',Math.round(tc*mac[0]/4),'text-rose-400'],['🍚 碳水',Math.round(tc*mac[1]/4),'text-sky-400'],['🥑 油脂',Math.round(tc*mac[2]/9),'text-amber-400']].map(x=>`<div class="bg-slate-800 p-2 rounded-xl"><div class="text-[10px] text-slate-400">${x[0]}</div><div class="text-sm font-black ${x[2]}">${x[1]}g</div></div>`).join('')}</div></div>`}
   else $('meta').innerHTML='<div class="bg-slate-100 p-4 rounded-2xl text-center text-xs font-bold text-slate-500">請先在「資料」輸入身高、體重與年齡，解鎖熱量與營養素計算！</div>';
-  $('diet').innerHTML=weekDiet().map((f,i)=>`<div class="flex gap-3 ${i<6?'border-b border-orange-100 pb-3':''}"><div class="font-black text-orange-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700 whitespace-pre-line">${menu(f)}</div></div>`).join('');
-  const loss=b>23.5;$('wkTag').textContent=loss?'🔥 減脂菜單':'✨ 體態維持';
-  const low=lowImpactOn();paintLow(low,b);const WK=low?WORK_LOW:WORK;$('work').innerHTML=(loss?WK[S.shape]:WK.maintain).map((x,i)=>`<div class="flex gap-3 ${i<6?'border-b border-blue-100 pb-3':''}"><div class="font-black text-blue-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700">${x}</div></div>`).join('')}
+  const goal=dietGoal(b),G=GOALS[goal];
+  $('diet').innerHTML=`<div class="text-[11px] font-bold px-3 py-2 rounded-xl ${G.cls}">${G.tag}｜${G.txt}</div>`+weekDiet(goal).map((f,i)=>`<div class="flex gap-3 ${i<6?'border-b border-orange-100 pb-3':''}"><div class="font-black text-orange-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700 whitespace-pre-line">${menu(f)}</div></div>`).join('');
+  $('wkTag').textContent=G.tag;
+  const low=lowImpactOn();paintLow(low,b);const WK=low?WORK_LOW:WORK;$('work').innerHTML=(goal==='lose'?WK[S.shape]:WK[goal]).map((x,i)=>`<div class="flex gap-3 ${i<6?'border-b border-blue-100 pb-3':''}"><div class="font-black text-blue-400 w-8 shrink-0">W${DAYS[i]}</div><div class="text-sm font-bold text-slate-700">${x}</div></div>`).join('')}
 function stepChartHTML(){
   const SR=S.stepRec.slice(-7);
   if(!SR.length){
