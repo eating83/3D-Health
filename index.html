@@ -1027,12 +1027,58 @@ const eventCharUuid = "19b10002-e8f2-537e-4f6c-d104768a1214"; // 裝置→手機
 const ctrlCharUuid = "19b10003-e8f2-537e-4f6c-d104768a1214";  // 手機→裝置：ACK（write）
 let bleStepChar = null, bleEvtChar = null, bleCtrlChar = null;
 
-/* ---------- 音效 ---------- */
-let audioCtx = null;
+/* ---------- 音效 ----------
+   iOS 的 Web Audio 會被靜音撥片靜音，而且常把音效狀態設成 interrupted。
+   所以警報優先用 <audio> 元素播放（iOS 上不受靜音撥片影響），Web Audio 當備援。 */
+let audioCtx = null, alarmEl = null, alarmUnlocked = false;
+
+// 產生警報音 WAV：開頭 0.1 秒靜音 + 3 聲 880Hz 方波嗶聲
+function buildAlarmWav() {
+  const sr = 22050, beeps = 3, beepLen = 0.12, gap = 0.18, lead = 0.1;
+  const total = Math.round(sr * (lead + beeps * (beepLen + gap)));
+  const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
+  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); wr(8, 'WAVE'); wr(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wr(36, 'data'); v.setUint32(40, total * 2, true);
+  for (let i = 0; i < total; i++) {
+    const tt = i / sr - lead;
+    let x = 0;
+    if (tt >= 0) {
+      const k = tt % (beepLen + gap);
+      if (k < beepLen) {
+        const env = Math.min(1, (beepLen - k) / 0.02, k / 0.005 + 0.01);
+        x = (Math.sin(2 * Math.PI * 880 * tt) >= 0 ? 1 : -1) * 0.55 * env;
+      }
+    }
+    v.setInt16(44 + i * 2, Math.round(x * 32767), true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
 function initAudio() {
+  // 讓音效走「播放」類別，不受 iPhone 靜音撥片影響（iOS 17+；其他瀏覽器沒有這個 API 就略過）
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!alarmEl) {
+      alarmEl = new Audio(URL.createObjectURL(buildAlarmWav()));
+      alarmEl.preload = 'auto';
+      alarmEl.setAttribute('playsinline', '');
+    }
+    // 必須在使用者點擊當下播放一次，之後才允許程式自動播放（開頭是靜音，所以聽不到）
+    if (!alarmUnlocked) {
+      const pr = alarmEl.play();
+      if (pr && pr.then) pr.then(() => { alarmEl.pause(); alarmEl.currentTime = 0; alarmUnlocked = true; }).catch(() => {});
+      else alarmUnlocked = true;
+    }
+  } catch (e) {}
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.onstatechange = () => { if (audioCtx.state !== 'running' && alarmUnlocked) audioCtx.resume().catch(() => {}); };
+    }
+    if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});   // suspended 與 interrupted 都要處理
   } catch (e) {}
 }
 function playBeep(startTime) {
@@ -1048,16 +1094,33 @@ function playBeep(startTime) {
   osc.start(startTime);
   osc.stop(startTime + 0.15);
 }
-function playFallAlarm() {
+function webAudioAlarm() {
   try {
-    initAudio();
+    if (!audioCtx) initAudio();
     if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    playBeep(now);
-    playBeep(now + 0.3);
-    playBeep(now + 0.6);
+    const go = () => { const now = audioCtx.currentTime; playBeep(now); playBeep(now + 0.3); playBeep(now + 0.6); };
+    if (audioCtx.state === 'running') go();
+    else audioCtx.resume().then(go).catch(() => {});
   } catch (e) {}
 }
+function playFallAlarm() {
+  try {
+    if (alarmEl && alarmUnlocked) {
+      alarmEl.currentTime = 0;
+      const pr = alarmEl.play();
+      if (pr && pr.catch) pr.catch(() => webAudioAlarm());   // 被擋下就改用 Web Audio
+      return;
+    }
+  } catch (e) {}
+  webAudioAlarm();
+}
+// 第一次觸碰畫面就先解鎖（使用者可能沒按過任何會呼叫 initAudio 的按鈕）
+['touchstart', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, function once() {
+  initAudio();
+  if (alarmUnlocked) document.removeEventListener(ev, once);
+}, { passive: true }));
+// 回到前景時重新喚醒音效
+document.addEventListener('visibilitychange', () => { if (!document.hidden) initAudio(); });
 
 /* ---------- 螢幕常亮（連線期間，避免手機鎖屏後收不到警報）---------- */
 let wakeLock = null;
