@@ -130,17 +130,24 @@ input[type=number],select{outline:none}
               <button type="button" onclick="cloudSign(true)" class="flex-1 bg-white/15 active:scale-95 text-white text-sm font-black py-2 rounded-xl">註冊新帳號</button>
             </div>
             <button type="button" onclick="cloudReset()" class="text-[11px] text-slate-300 underline">忘記密碼？寄送重設信</button>
-            <label class="flex items-start gap-2 text-[11px] text-slate-300"><input id="agree" type="checkbox" class="mt-0.5"><span>我已閱讀並同意下方「資料使用說明」</span></label>
+            <label class="flex items-start gap-2 text-[11px] text-slate-300"><input id="agree" type="checkbox" class="mt-0.5"><span>我已閱讀下方「隱私權告知事項」，同意蒐集、處理及利用我的個人資料（包含身高、體重等健康相關資料）；我已年滿 18 歲，或已取得法定代理人同意。</span></label>
           </div>
           <div id="cloudOn" class="hidden"><div class="flex items-center justify-between gap-2 text-xs"><span>已登入 <b id="cMask"></b> · 自動儲存中</span><span class="flex gap-2 shrink-0"><button type="button" onclick="cloudOut()" class="bg-white/15 px-2.5 py-1 rounded-lg font-bold">登出</button><button type="button" onclick="cloudDel()" class="bg-red-500/80 px-2.5 py-1 rounded-lg font-bold">刪除帳號與資料</button></span></div></div>
-          <details class="text-[11px] text-slate-300"><summary class="cursor-pointer font-bold text-slate-200">📄 資料使用說明</summary>
-            <ul class="mt-2 space-y-1 list-disc pl-4 leading-relaxed">
-              <li><b>蒐集項目</b>：Email（由 Firebase Authentication 保管，密碼由 Google 雜湊保存，本 app 看不到）、身高、體重、年齡、性別、三圍、體重／步數／跌倒紀錄與偏好設定。緊急聯絡人只存在這支手機，不會上傳。</li>
-              <li><b>使用目的</b>：僅用於讓你在不同裝置還原個人資料，不作行銷、不出售、不提供第三方。</li>
-              <li><b>保存與存取</b>：儲存於 Google Firebase 雲端，只有登入的本人帳號可以讀寫自己的資料；可隨時按「刪除帳號與資料」永久刪除。</li>
-              <li><b>不使用雲端也可以</b>：不登入仍可正常使用，資料只存在本機。</li>
+          <details class="text-[11px] text-slate-300"><summary class="cursor-pointer font-bold text-slate-200">📄 隱私權告知事項</summary>
+            <ol class="mt-2 space-y-1.5 list-decimal pl-4 leading-relaxed">
+              <li><b>蒐集者</b>：<span id="pvOp"></span>；聯絡方式：<span id="pvContact"></span></li>
+              <li><b>蒐集目的</b>：提供健康紀錄與雲端備份，讓你在不同裝置還原自己的資料。</li>
+              <li><b>個人資料類別</b>：識別類（Email、帳號代碼）；健康相關資料（身高、體重、BMI、年齡、性別、三圍、步數、跌倒紀錄、運動與飲食偏好）。緊急聯絡人的姓名與電話只存在這支手機，不會上傳。</li>
+              <li><b>利用期間、地區、對象及方式</b>：期間為你刪除帳號為止（本服務沒有自動到期刪除）；地區為 Google Firebase 雲端，伺服器可能位於台灣以外；對象僅限本服務及其雲端服務供應商 Google；方式為網路傳輸與雲端儲存，只用於還原你自己的資料，不作行銷、不販售、不作其他用途。</li>
+              <li><b>你的權利</b>：可查詢、閱覽及請求複本（按「下載我的資料」）、補充或更正（直接在 app 修改，會自動同步）、請求停止蒐集處理利用或刪除（按「刪除帳號與資料」，或聯絡上方蒐集者）。</li>
+              <li><b>不提供的影響</b>：不登入雲端仍可使用全部功能，資料只存在這支手機的瀏覽器；清除瀏覽器資料後會消失。</li>
+              <li><b>其他連線</b>：本網站由 GitHub Pages 提供，並載入 Tailwind CSS 與 three.js 的公開 CDN，這些服務可能記錄連線 IP；本 app 沒有廣告或第三方追蹤。</li>
               <li><b>免責聲明</b>：本 app 的 BMI、熱量與飲食運動建議僅供參考，不是醫療建議。跌倒偵測是輔助功能，可能誤報或漏報，不是醫療器材，不能取代照護與緊急求助。</li>
-            </ul></details>
+            </ol></details>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="exportData()" class="bg-white/15 active:scale-95 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">⬇️ 下載我的資料</button>
+            <button type="button" onclick="clearLocal()" class="bg-white/15 active:scale-95 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">🧹 清除這支手機的資料</button>
+          </div>
         </div>
         <div class="bg-red-50 border border-red-100 p-4 rounded-2xl space-y-2">
           <div class="flex items-center justify-between"><div class="text-sm font-black text-red-700">🚨 緊急聯絡人</div><button type="button" onclick="testFall()" class="text-[11px] font-bold bg-red-600 text-white px-2.5 py-1 rounded-lg active:scale-95">測試警示</button></div>
@@ -312,7 +319,7 @@ DIET.forEach(f=>f.split('\n').forEach((l,i)=>DP[i].push(l)));
 DP[0].push('早餐：燕麥片＋無糖豆漿＋香蕉','早餐：全麥饅頭＋水煮蛋＋無糖豆漿','早餐：無糖優格＋水果＋堅果');
 DP[1].push('午餐：自助餐：滷雞胸肉、燙青菜、炒豆芽、糙米飯','午餐：自助餐：蒸魚、燙地瓜葉、炒時蔬、白飯','午餐：自助餐：瘦肉片炒青椒、炒木耳、燙青菜、糙米飯');
 DP[2].push('晚餐：蒜炒花椰菜、蒸蛋、板豆腐','晚餐：蔬菜豆腐湯、涼拌小黃瓜、水煮蛋','晚餐：絲瓜蛤蜊湯、燙青菜、滷豆腐');
-const wkId=()=>Math.floor((Math.floor(Date.now()/864e5)+3)/7); // 以週一為一週的開始
+const wkId=()=>{const d=new Date(),day=Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5);return Math.floor((day+3)/7)}; // 以當地時間的週一 00:00 為一週的開始
 let MS=null;
 try{const m=JSON.parse(localStorage.getItem('hmeal')||'null');if(m&&m.w===wkId()&&isFinite(m.s))MS=m.s}catch(e){}
 const mealSeed=()=>MS!==null?MS:wkId()*7919+13; // 沒按過按鈕：每週自動換一組
@@ -417,6 +424,8 @@ function autoShape(){
   S.shape=d;return true}
 function setMode(m){S.shapeMode=m;refresh()}
 $('modeSw').onclick=e=>{const m=e.target.dataset.m;if(m)setMode(m)};
+// 體重紀錄的 id 就是記錄當下的時間戳記，舊資料也可以由它還原日期
+function recDate(r){const n=+r.id;if(!(n>1e12))return null;const d=new Date(n),p=x=>String(x).padStart(2,'0');return {md:`${p(d.getMonth()+1)}/${p(d.getDate())}`,ymd:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,hm:`${p(d.getHours())}:${p(d.getMinutes())}`}}
 function addRec(){
   if(S.w<=0){toast('請先輸入有效的體重數值喔！');return}
   const n=new Date(),p=x=>String(x).padStart(2,'0');
@@ -568,10 +577,18 @@ function processHardwareSteps(rawHwSteps, bootId) {
 // 每秒檢查是否跨越 24:00 午夜
 setInterval(checkMidnightRollover, 1000);
 
+// 成人 BMI 分級（衛福部國健署）：<18.5 體重過輕、18.5–<24 健康體重、24–<27 過重、27–<30 輕度肥胖、30–<35 中度肥胖、≥35 重度肥胖
+function bmiCat(b){
+  return b<18.5?['體重過輕','bg-blue-100 text-blue-700']
+   :b<24?['健康體重','bg-emerald-100 text-emerald-700']
+   :b<27?['過重','bg-amber-100 text-amber-700']
+   :b<30?['輕度肥胖','bg-orange-100 text-orange-700']
+   :b<35?['中度肥胖','bg-red-100 text-red-700']
+   :['重度肥胖','bg-rose-200 text-rose-800']}
 function refresh(){if(S.shapeMode==='auto')autoShape();paintShapes();
   const b=bmi();$('bmiV').textContent=b?b.toFixed(1):'--';
   let st=['等待輸入','bg-slate-200 text-slate-500'];
-  if(b){st=b<18.5?['體重過輕','bg-blue-100 text-blue-700']:b<24?['健康標準','bg-emerald-100 text-emerald-700']:b<27?['輕度肥胖','bg-orange-100 text-orange-700']:['重度肥胖','bg-red-100 text-red-700']}
+  if(b)st=bmiCat(b);
   $('bmiS').textContent=st[0];$('bmiS').className='px-2 py-0.5 rounded-full text-[11px] font-bold '+st[1];
   if(S.h>0){const m=S.h/100;$('ideal').classList.remove('hidden');$('idealV').textContent=`${(18.5*m*m).toFixed(1)} - ${(24*m*m).toFixed(1)} kg`}else $('ideal').classList.add('hidden');
   const w=$('whr');
@@ -623,10 +640,10 @@ function renderTrend(){
   const R=S.rec;
   if(R.length<2)$('chart').innerHTML=`<div class="h-40 flex flex-col items-center justify-center text-center"><div class="text-2xl mb-2">📈</div><div class="text-sm font-bold text-slate-700 mb-1">目前 ${R.length} 筆，還差 ${2-R.length} 筆即可繪製折線圖</div><div class="text-xs text-slate-400">調整體重後點「記錄體重」新增點位</div></div>`;
   else{
-    const ws=R.map(r=>r.weight),mn=Math.min(...ws)-1,mx=Math.max(...ws)+1,rg=Math.max(1,mx-mn),W=320,H=140,px=28,py=24;
+    const ws=R.map(r=>r.weight),dts=R.map(recDate),sameDay=dts.every(d=>d&&dts[0]&&d.ymd===dts[0].ymd),lab=(r,i)=>dts[i]?(sameDay?dts[i].hm:dts[i].md):String(r.time||'').slice(0,5),mn=Math.min(...ws)-1,mx=Math.max(...ws)+1,rg=Math.max(1,mx-mn),W=320,H=140,px=28,py=24;
     const P=R.map((r,i)=>({x:px+i/(R.length-1)*(W-2*px),y:H-py-(r.weight-mn)/rg*(H-2*py),r}));
-    $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="w-full h-40 overflow-visible"><line x1="${px}" y1="${py}" x2="${W-px}" y2="${py}" stroke="#e2e8f0" stroke-dasharray="3 3"/><line x1="${px}" y1="${H-py}" x2="${W-px}" y2="${H-py}" stroke="#e2e8f0" stroke-dasharray="3 3"/><polyline fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${P.map(p=>p.x+','+p.y).join(' ')}"/>${P.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#fff" stroke="#4f46e5" stroke-width="3"/><text x="${p.x}" y="${p.y-10}" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">${p.r.weight}</text>${(i==0||i==P.length-1||P.length<=5)?`<text x="${p.x}" y="${H-6}" text-anchor="middle" font-size="9" fill="#94a3b8">${p.r.time}</text>`:''}`).join('')}</svg>`}
-  $('hist').innerHTML=R.length?`<h3 class="text-xs font-bold text-slate-400">歷史體重明細 (${R.length})</h3>`+[...R].reverse().map(r=>`<div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 flex justify-between items-center"><span class="text-xs font-bold text-slate-500">${r.time}</span><span class="flex items-center gap-3"><b class="text-sm font-black">${r.weight} kg</b>${r.bmi>0?`<span class="text-[11px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-md">BMI ${r.bmi}</span>`:''}</span></div>`).join(''):'';
+    $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="w-full h-40 overflow-visible"><line x1="${px}" y1="${py}" x2="${W-px}" y2="${py}" stroke="#e2e8f0" stroke-dasharray="3 3"/><line x1="${px}" y1="${H-py}" x2="${W-px}" y2="${H-py}" stroke="#e2e8f0" stroke-dasharray="3 3"/><polyline fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${P.map(p=>p.x+','+p.y).join(' ')}"/>${P.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#fff" stroke="#4f46e5" stroke-width="3"/><text x="${p.x}" y="${p.y-10}" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">${p.r.weight}</text>${(i==0||i==P.length-1||P.length<=5)?`<text x="${p.x}" y="${H-6}" text-anchor="middle" font-size="9" fill="#94a3b8">${lab(p.r,i)}</text>`:''}`).join('')}</svg>`}
+  $('hist').innerHTML=R.length?`<h3 class="text-xs font-bold text-slate-400">歷史體重明細 (${R.length})</h3>`+[...R].reverse().map(r=>{const d=recDate(r);return `<div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 flex justify-between items-center"><span class="text-xs font-bold text-slate-500">${d?d.md+' '+d.hm:r.time}</span><span class="flex items-center gap-3"><b class="text-sm font-black">${r.weight} kg</b>${r.bmi>0?`<span class="text-[11px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-md">BMI ${r.bmi}</span>`:''}</span></div>`}).join(''):'';
 
   $('stepChart').innerHTML=stepChartHTML();
   $('stepHist').innerHTML=S.stepRec.length?`<h3 class="text-xs font-bold text-slate-400">每日步數明細 (${S.stepRec.length} 天)</h3>`+[...S.stepRec].reverse().map(r=>{
@@ -721,12 +738,14 @@ function toggleXmas(){
   S.xmas=!xmasOn();
   try{localStorage.setItem('hxmas',S.xmas?'1':'0')}catch(e){}
   applyXmasUI();build();toast(S.xmas?'🎄 聖誕模式已開啟':'聖誕模式已關閉')}
-function drawScreen(){
-  const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
+const scrCv=document.createElement('canvas');scrCv.width=256;scrCv.height=128;
+const scrTex=new THREE.CanvasTexture(scrCv);screenMat.map=scrTex;screenMat.needsUpdate=true;
+function drawScreen(){   // 重複使用同一張畫布與貼圖，輸入體重時不再每次新建
+  const x=scrCv.getContext('2d');
   x.fillStyle='#0f172a';x.fillRect(0,0,256,128);x.strokeStyle='#334155';x.lineWidth=6;x.strokeRect(3,3,250,122);
   x.fillStyle='#4ade80';x.font='900 54px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(S.w>0?S.w.toFixed(1):'--.-',110,68);
   x.fillStyle='#94a3b8';x.font='bold 24px sans-serif';x.fillText('kg',210,78);
-  if(screenMat.map)screenMat.map.dispose();screenMat.map=new THREE.CanvasTexture(cv);screenMat.needsUpdate=true}
+  scrTex.needsUpdate=true}
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h)}
 addEventListener('resize',resize);
 
@@ -858,7 +877,7 @@ function build(){
     }
   };
   const xmasHo=xm&&S.anim&&!bad;
-  $('bubble').textContent=xmasHo?xmasMsg:(nb>=24?'太胖了...跳不動🥵':'太瘦了...沒力氣🤕');$('bubble').classList.toggle('hidden',!(bad||xmasHo))}
+  $('bubble').textContent=xmasHo?xmasMsg:(nb>=24?'今天先慢慢動一動就很棒 💪':'多吃點營養，慢慢補充能量 🍚');$('bubble').classList.toggle('hidden',!(bad||xmasHo))}
 
 // 旋轉與點擊 (只在畫布上判定)
 let rotY=0,drag=false,moved=false,lx=0;
@@ -867,7 +886,15 @@ cv.addEventListener('pointerdown',e=>{drag=true;moved=false;lx=e.clientX;cv.setP
 cv.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-lx;if(Math.abs(d)>2)moved=true;rotY+=d*.012;lx=e.clientX});
 cv.addEventListener('pointerup',()=>{drag=false;if(!moved&&!S.anim&&!S.walk){xmasMsg=XMSGS[Math.random()*XMSGS.length|0];S.anim=true;build();setTimeout(()=>{S.anim=false;build()},2000)}});
 let rafId=0;
-function loop(){rafId=requestAnimationFrame(loop);main.rotation.y+=(rotY-main.rotation.y)*.1;upd();updSnow();ren.render(scene,cam)}
+let lastFrame=0;
+function loop(ts){
+  rafId=requestAnimationFrame(loop);
+  ts=ts||performance.now();
+  // 拖曳、跳舞、走路、轉動中維持 60fps；閒置（只有輕微呼吸與飄雪）降到約 30fps 省電
+  const busy=drag||S.anim||S.walk||Math.abs(rotY-main.rotation.y)>.002;
+  if(!busy&&ts-lastFrame<33)return;
+  lastFrame=ts;
+  main.rotation.y+=(rotY-main.rotation.y)*.1;upd();updSnow();ren.render(scene,cam)}
 function startLoop(){if(!rafId)loop()}
 function stopLoop(){cancelAnimationFrame(rafId);rafId=0}
 document.addEventListener('visibilitychange',()=>document.hidden?stopLoop():startLoop());
@@ -880,6 +907,32 @@ new ResizeObserver(resize).observe(mount);
 // 注意：apiKey 本來就會出現在前端，真正的保護是 Firestore 安全規則（見 firestore.rules）
 //       以及在 Google Cloud 主控台把這把 key 限制為只能從你的網域使用。
 const CLOUD={projectId:'isjsqw-775a2',apiKey:'AIzaSyDdYaS2vfRxoAh4j1sXXAvrF4R6M5ValXM'};
+// ★ 上線前請填寫：隱私權告知事項上會顯示這兩項（蒐集者名稱與聯絡方式，例如 Email）
+const PRIVACY={operator:'',contact:''};
+$('pvOp').textContent=PRIVACY.operator||'（尚未設定）';
+$('pvContact').textContent=PRIVACY.contact||'（尚未設定）';
+if(!PRIVACY.operator||!PRIVACY.contact)console.warn('尚未填寫 PRIVACY.operator / PRIVACY.contact，隱私權告知事項會顯示「尚未設定」');
+const LOCAL_KEYS=['hrec','hsteprec','hgoal','hfalls','hlow','hxmas','hxcol','hstep_state','hmeal','hec','hauth','hconsent','hinstallHide'];
+// 下載我的資料（個資法：請求製給複本）
+function exportData(){
+  const pad=x=>String(x).padStart(2,'0'),n=new Date();
+  const data={app:'動滋動滋',exportedAt:n.toISOString(),
+    profile:{height_cm:S.h,weight_kg:S.w,age:S.age,gender:S.g,chest_cm:S.c,waist_cm:S.wa,hip_cm:S.hi,activity:S.act,shape:S.shape,stepGoal:S.goal},
+    weightRecords:S.rec.map(r=>{const d=recDate(r);return {date:d?d.ymd:null,time:d?d.hm:r.time,weight_kg:r.weight,bmi:r.bmi}}),
+    stepRecords:S.stepRec,fallRecords:S.falls.map(x=>({time:new Date(x.ts).toISOString(),status:x.status})),
+    emergencyContact:(typeof EC!=='undefined')?EC:null};
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    a.download=`dongzi-data-${n.getFullYear()}${pad(n.getMonth()+1)}${pad(n.getDate())}.json`;
+    document.body.appendChild(a);a.click();a.remove();
+    toast('已下載你的資料')}
+  catch(e){toast('下載失敗，請換瀏覽器再試')}}
+// 清除這支手機上的資料（不影響雲端；要刪雲端請按「刪除帳號與資料」）
+function clearLocal(){
+  if(!confirm('確定清除這支手機上的所有資料嗎？（體重、步數、跌倒紀錄、緊急聯絡人與登入狀態）\n雲端資料不會被刪除。'))return;
+  try{LOCAL_KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.reload()}
 const cloudOn=()=>!!(CLOUD.projectId&&CLOUD.apiKey);
 let U=null,lastSnap='',busy=false;
 let AUTH=null,idToken='',idExp=0;          // AUTH = {refreshToken, uid, email}
@@ -939,13 +992,14 @@ async function authFetch(url,opt){
 async function cloudSign(isSignUp){
   const email=$('cEmail').value.trim(),pw=$('cPass').value;
   if(!cloudOn()){cmsg('雲端功能尚未啟用');return}
-  if(!$('agree').checked){cmsg('請先勾選同意資料使用說明');return}
+  if(!$('agree').checked){cmsg('請先閱讀並勾選同意「隱私權告知事項」');return}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmsg('請輸入有效的 Email');return}
   if(pw.length<8){cmsg('密碼至少 8 個字元');return}
   cmsg(isSignUp?'建立帳號中…':'登入中…');
   try{
     const j=await authCall(isSignUp?'accounts:signUp':'accounts:signInWithPassword',{email,password:pw,returnSecureToken:true});
     const rt=setTokens(j);saveAuth(rt,j.localId,email);
+    try{localStorage.setItem('hconsent',JSON.stringify({v:'2026-12',ts:Date.now()}))}catch(x){}   // 記錄同意版本與時間（只存本機）
     $('cPass').value='';
     await pull(j.localId,maskEmail(email))}
   catch(e){U=null;cmsg('⚠️ '+authErrText(e.message))}
