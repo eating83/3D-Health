@@ -63,15 +63,20 @@ input[type=number],select{outline:none}
   </div>
 </div>
 
-<!-- 跌倒警示 Modal (預設隱藏) -->
-<div id="fallAlert" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 transition-opacity duration-300">
-  <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-red-500">
-    <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-[bounce_1s_infinite]">
-      <span class="text-4xl">⚠️</span>
+<!-- 跌倒警示：30 秒倒數 → 逾時升級 -->
+<div id="fallAlert" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4" role="alertdialog" aria-modal="true" aria-labelledby="fallTitle" aria-describedby="fallDesc">
+  <div id="fallBox" class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-red-500">
+    <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3 animate-[bounce_1s_infinite]"><span class="text-4xl">⚠️</span></div>
+    <h2 id="fallTitle" class="text-3xl font-black text-slate-800 mb-1">偵測到疑似跌倒</h2>
+    <p id="fallDesc" class="text-sm font-bold text-slate-600 mb-3">撞擊後持續靜止<span id="fallAgo"></span>，請確認您的安全狀態。</p>
+    <div id="fallCount" class="text-6xl font-black text-red-600 mb-1" style="font-variant-numeric:tabular-nums" aria-live="off">30</div>
+    <p id="fallHint" class="text-xs text-slate-500 mb-4">倒數結束仍未回應，將持續大聲警報並提示撥打聯絡人</p>
+    <div id="fallContact" class="hidden grid grid-cols-2 gap-2 mb-3">
+      <a id="fallCall" href="#" class="bg-red-600 text-white font-black py-3 rounded-xl active:scale-95">📞 打給聯絡人</a>
+      <a id="fallSms" href="#" class="bg-orange-500 text-white font-black py-3 rounded-xl active:scale-95">💬 傳簡訊</a>
     </div>
-    <h2 class="text-3xl font-black text-slate-800 mb-2">偵測到跌倒！</h2>
-    <p class="text-sm font-bold text-slate-500 mb-6">系統偵測到超過 4g 的異常劇烈撞擊<br>請確認您的安全狀態。</p>
-    <button onclick="dismissFallAlert()" class="w-full bg-red-600 active:scale-95 text-white font-black py-4 rounded-xl shadow-md text-lg">我沒事，關閉警示</button>
+    <button id="fallNoContact" type="button" onclick="dismissFallAlert();setTab('data')" class="hidden text-xs text-indigo-600 font-bold mb-3 underline">尚未設定緊急聯絡人，點此設定</button>
+    <button type="button" onclick="dismissFallAlert()" class="w-full bg-emerald-600 active:scale-95 text-white font-black py-4 rounded-xl shadow-md text-lg">我沒事，關閉警示</button>
   </div>
 </div>
 
@@ -120,20 +125,34 @@ input[type=number],select{outline:none}
           <button onclick="hideInstall()" class="text-slate-400 px-1" aria-label="不再顯示">✕</button>
         </div>
         <div class="bg-gradient-to-r from-slate-900 to-indigo-900 text-white p-4 rounded-2xl space-y-2.5">
-          <div class="flex items-center justify-between gap-2"><div class="text-sm font-black">☁️ 雲端儲存</div><div id="cMsg" class="text-[11px] text-emerald-300 font-bold text-right"></div></div>
+          <div class="flex items-center justify-between gap-2"><div class="text-sm font-black">☁️ 雲端儲存</div><div id="cMsg" class="text-[11px] text-emerald-300 font-bold text-right" aria-live="polite"></div></div>
           <div id="cloudIn" class="space-y-2">
-            <div class="flex gap-2"><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="手機號碼 09xxxxxxxx" class="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold placeholder-slate-400"><button onclick="cloudLogin()" class="bg-orange-500 active:scale-95 text-white text-sm font-black px-4 rounded-xl shrink-0">載入／儲存</button></div>
+            <input id="cEmail" type="email" autocomplete="email" placeholder="Email" class="w-full min-w-0 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold placeholder-slate-400">
+            <input id="cPass" type="password" autocomplete="current-password" placeholder="密碼（至少 8 個字元）" class="w-full min-w-0 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm font-bold placeholder-slate-400">
+            <div class="flex gap-2">
+              <button type="button" onclick="cloudSign(false)" class="flex-1 bg-orange-500 active:scale-95 text-white text-sm font-black py-2 rounded-xl">登入</button>
+              <button type="button" onclick="cloudSign(true)" class="flex-1 bg-white/15 active:scale-95 text-white text-sm font-black py-2 rounded-xl">註冊新帳號</button>
+            </div>
+            <button type="button" onclick="cloudReset()" class="text-[11px] text-slate-300 underline">忘記密碼？寄送重設信</button>
             <label class="flex items-start gap-2 text-[11px] text-slate-300"><input id="agree" type="checkbox" class="mt-0.5"><span>我已閱讀並同意下方「資料使用說明」</span></label>
           </div>
-          <div id="cloudOn" class="hidden"><div class="flex items-center justify-between gap-2 text-xs"><span>已登入 <b id="cMask"></b> · 自動儲存中</span><span class="flex gap-2 shrink-0"><button onclick="cloudOut()" class="bg-white/15 px-2.5 py-1 rounded-lg font-bold">登出</button><button onclick="cloudDel()" class="bg-red-500/80 px-2.5 py-1 rounded-lg font-bold">刪除我的資料</button></span></div></div>
+          <div id="cloudOn" class="hidden"><div class="flex items-center justify-between gap-2 text-xs"><span>已登入 <b id="cMask"></b> · 自動儲存中</span><span class="flex gap-2 shrink-0"><button type="button" onclick="cloudOut()" class="bg-white/15 px-2.5 py-1 rounded-lg font-bold">登出</button><button type="button" onclick="cloudDel()" class="bg-red-500/80 px-2.5 py-1 rounded-lg font-bold">刪除帳號與資料</button></span></div></div>
           <details class="text-[11px] text-slate-300"><summary class="cursor-pointer font-bold text-slate-200">📄 資料使用說明</summary>
             <ul class="mt-2 space-y-1 list-disc pl-4 leading-relaxed">
-              <li><b>蒐集項目</b>：手機號碼（經雜湊轉換後儲存，不保存明碼）、身高、體重、年齡、性別、三圍、體重與步數紀錄與偏好設定。</li>
+              <li><b>蒐集項目</b>：Email（由 Firebase Authentication 保管，密碼由 Google 雜湊保存，本 app 看不到）、身高、體重、年齡、性別、三圍、體重／步數／跌倒紀錄與偏好設定。緊急聯絡人只存在這支手機，不會上傳。</li>
               <li><b>使用目的</b>：僅用於讓你在不同裝置還原個人資料，不作行銷、不出售、不提供第三方。</li>
-              <li><b>保存方式</b>：儲存於 Google Firebase 雲端，可隨時按「刪除我的資料」永久刪除。</li>
-              <li><b>風險提醒</b>：本服務不設密碼，知道你手機號碼的人可能讀取或修改你的資料。請勿輸入不想被他人看到的資訊，如有疑慮請勿使用雲端儲存（不登入仍可正常使用，資料只存在本機）。</li>
-              <li><b>免責聲明</b>：本 app 的 BMI、熱量與飲食運動建議僅供參考，不是醫療建議。</li>
+              <li><b>保存與存取</b>：儲存於 Google Firebase 雲端，只有登入的本人帳號可以讀寫自己的資料；可隨時按「刪除帳號與資料」永久刪除。</li>
+              <li><b>不使用雲端也可以</b>：不登入仍可正常使用，資料只存在本機。</li>
+              <li><b>免責聲明</b>：本 app 的 BMI、熱量與飲食運動建議僅供參考，不是醫療建議。跌倒偵測是輔助功能，可能誤報或漏報，不是醫療器材，不能取代照護與緊急求助。</li>
             </ul></details>
+        </div>
+        <div class="bg-red-50 border border-red-100 p-4 rounded-2xl space-y-2">
+          <div class="flex items-center justify-between"><div class="text-sm font-black text-red-700">🚨 緊急聯絡人</div><button type="button" onclick="testFall()" class="text-[11px] font-bold bg-red-600 text-white px-2.5 py-1 rounded-lg active:scale-95">測試警示</button></div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="ecName" type="text" maxlength="20" autocomplete="off" placeholder="姓名" onchange="saveEC()" class="min-w-0 bg-white border border-red-100 rounded-xl px-3 py-2 text-sm font-bold">
+            <input id="ecPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" placeholder="電話" onchange="saveEC()" class="min-w-0 bg-white border border-red-100 rounded-xl px-3 py-2 text-sm font-bold">
+          </div>
+          <div class="text-[11px] text-slate-600 leading-relaxed">跌倒警示逾時未回應時，可一鍵撥打或傳簡訊。本頁無法自動代你發送訊息；聯絡人只存在這支手機。</div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
@@ -216,6 +235,11 @@ input[type=number],select{outline:none}
         <div class="space-y-2">
           <div class="flex items-center justify-between"><h3 class="text-sm font-black">📊 近 7 天步數</h3><span class="text-[11px] text-slate-400">綠色＝達標</span></div>
           <div id="actChart" class="bg-slate-50 p-4 rounded-2xl border border-slate-100"></div>
+        </div>
+      
+        <div class="space-y-2">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-black">🚨 跌倒紀錄</h3><button type="button" onclick="clearFalls()" class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">清空</button></div>
+          <div id="fallLog" class="space-y-2"></div>
         </div>
       </div>
 
@@ -302,12 +326,15 @@ rectangle:['深蹲 + 彈力帶側走 4組','快走 (35分) + 側腹捲腹 4組',
 maintain:['快走或慢跑 30分','核心喚醒：死蟲式+鳥狗式+棒式 (20分)','瑜珈或皮拉提斯 (40分)','恢復：散步 6000步 + 肩頸伸展','彈力帶或輕啞鈴全身 (30分)','騎單車、健行或游泳 (45分)','休息：全身滾筒按摩']};
 const SHAPES=[['apple','🍎 蘋果型','脂肪集中於腹部與上半身'],['pear','🍐 梨型','脂肪集中於臀部與大腿'],['hourglass','⏳ 沙漏型','胸臀豐滿、腰線明顯'],['rectangle','📏 直筒型','上下身均勻、腰線較平']];
 
-const S={h:0,w:0,age:0,c:0,wa:0,hi:0,g:'female',shape:'apple',act:1.2,goal:8000,diet:'standard',rec:[],stepRec:[],shapeMode:'manual',color:COLORS[0],anim:false,walk:false,tab:'data'};
+const S={h:0,w:0,age:0,c:0,wa:0,hi:0,g:'female',shape:'apple',act:1.2,goal:8000,diet:'standard',rec:[],stepRec:[],shapeMode:'manual',color:COLORS[0],anim:false,walk:false,tab:'data',falls:[]};
 try{const r=JSON.parse(localStorage.getItem('hrec')||'[]');if(Array.isArray(r))S.rec=r}catch(e){}
 try{const sr=JSON.parse(localStorage.getItem('hsteprec')||'[]');if(Array.isArray(sr))S.stepRec=sr}catch(e){}
 try{const g=+localStorage.getItem('hgoal');if(g>=500&&g<=100000)S.goal=Math.round(g)}catch(e){}
+try{const f=JSON.parse(localStorage.getItem('hfalls')||'[]');
+  if(Array.isArray(f))S.falls=f.filter(x=>x&&isFinite(+x.ts)).map(x=>({id:String(x.id).slice(0,24),ts:+x.ts,status:['ok','timeout','late','pending'].includes(x.status)?x.status:'timeout'})).slice(-30);
+  S.falls.forEach(x=>{if(x.status==='pending'&&Date.now()-x.ts>120000)x.status='timeout'})}catch(e){}
 function GOAL(){return S.goal||8000}
-function save(){try{localStorage.setItem('hrec',JSON.stringify(S.rec));localStorage.setItem('hsteprec',JSON.stringify(S.stepRec));localStorage.setItem('hgoal',String(S.goal))}catch(e){}}
+function save(){try{localStorage.setItem('hrec',JSON.stringify(S.rec));localStorage.setItem('hsteprec',JSON.stringify(S.stepRec));localStorage.setItem('hgoal',String(S.goal));localStorage.setItem('hfalls',JSON.stringify(S.falls))}catch(e){}}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2500)}
 
 // ---------- UI 組裝 ----------
@@ -372,17 +399,37 @@ function todayKeys(){
 // 紀錄當日累積狀態（即使裝置重啟從 0 開始算，網頁也會自動把前次累積的基數加上去）
 let STEP_STATE = {
   dateKey: todayKeys().key,
-  baseSteps: 0,      // 今日在裝置重啟前已累積的步數
-  lastRawHw: null,   // 裝置上一次傳來的原始步數（用來偵測重啟歸零）
+  baseSteps: 0,      // 今日在裝置重啟前已累積的步數（跨日時為負的「昨日累計值」）
+  lastRawHw: null,   // 裝置上一次傳來的原始累計步數
+  bootId: null,      // 裝置開機識別碼（變了就代表裝置重開機）
   todayTotal: 0      // 今日實際總步數 = baseSteps + rawHw
 };
 
 try {
-  const savedSt = JSON.parse(localStorage.getItem('hstep_state') || 'null');
-  if (savedSt && savedSt.dateKey === todayKeys().key) {
-    STEP_STATE.baseSteps = Math.max(0, +savedSt.baseSteps || 0);
-    STEP_STATE.lastRawHw = (savedSt.lastRawHw != null && isFinite(+savedSt.lastRawHw)) ? +savedSt.lastRawHw : null;
-    STEP_STATE.todayTotal = Math.max(0, +savedSt.todayTotal || 0);
+  const sv = JSON.parse(localStorage.getItem('hstep_state') || 'null');
+  if (sv && sv.dateKey) {
+    const lastRaw = (sv.lastRawHw != null && isFinite(+sv.lastRawHw)) ? +sv.lastRawHw : null;
+    const boot = (sv.bootId != null && /^\d{1,10}$/.test(String(sv.bootId))) ? String(sv.bootId) : null;
+    if (sv.dateKey === todayKeys().key) {
+      STEP_STATE.baseSteps = +sv.baseSteps || 0;
+      STEP_STATE.lastRawHw = lastRaw;
+      STEP_STATE.bootId = boot;
+      STEP_STATE.todayTotal = Math.max(0, +sv.todayTotal || 0);
+    } else {
+      // 隔天才開網頁：先結算前一天，再以「裝置最後已知的累計值」當今日起點。
+      // 以前這裡會把 lastRawHw 整個丟掉，導致裝置累計值被整包算成今天的步數。
+      const prevTotal = Math.max(0, +sv.todayTotal || 0);
+      if (prevTotal > 0 && /^\d{4}-\d{2}-\d{2}$/.test(sv.dateKey)) {
+        upsertStepRecord(sv.dateKey, sv.dateKey.slice(5).replace('-', '/'), prevTotal);
+      }
+      STEP_STATE = {
+        dateKey: todayKeys().key,
+        baseSteps: lastRaw != null ? -lastRaw : 0,
+        lastRawHw: lastRaw,
+        bootId: boot,
+        todayTotal: 0
+      };
+    }
   }
 } catch(e) {}
 
@@ -445,6 +492,7 @@ function checkMidnightRollover() {
       dateKey: curKey,
       baseSteps: -currentHw,
       lastRawHw: STEP_STATE.lastRawHw,
+      bootId: STEP_STATE.bootId,
       todayTotal: 0
     };
     saveStepState();
@@ -459,12 +507,18 @@ function checkMidnightRollover() {
 }
 
 // 計算跨重啟與跨日後的今日真實累積步數
-function processHardwareSteps(rawHwSteps) {
+function processHardwareSteps(rawHwSteps, bootId) {
   checkMidnightRollover();
   const raw = Math.max(0, Math.round(+rawHwSteps || 0));
+  const boot = (bootId != null && /^\d{1,10}$/.test(String(bootId))) ? String(bootId) : null;
 
-  // 偵測裝置是否重啟（新傳來的硬體步數小於上一次的硬體步數，代表板子斷電/按了 RESET 從 0 重算）
-  if (STEP_STATE.lastRawHw !== null && raw < STEP_STATE.lastRawHw) {
+  // 偵測裝置是否重開機：新韌體靠 bootId 精準判斷；舊韌體沒有 bootId，退回「步數變小」的推測
+  let rebooted;
+  if (boot !== null && STEP_STATE.bootId !== null) rebooted = (boot !== STEP_STATE.bootId);
+  else rebooted = (STEP_STATE.lastRawHw !== null && raw < STEP_STATE.lastRawHw);
+  if (boot !== null) STEP_STATE.bootId = boot;
+
+  if (rebooted) {
     STEP_STATE.baseSteps = STEP_STATE.todayTotal;
   }
 
@@ -684,30 +738,100 @@ startLoop();
 resize();drawScreen();build();refresh();
 new ResizeObserver(resize).observe(mount);
 
-/* ===== 雲端儲存 (Firebase Firestore REST) ===== */
+/* ===== 雲端儲存 (Firebase Authentication + Firestore REST) ===== */
+// 注意：apiKey 本來就會出現在前端，真正的保護是 Firestore 安全規則（見 firestore.rules）
+//       以及在 Google Cloud 主控台把這把 key 限制為只能從你的網域使用。
 const CLOUD={projectId:'isjsqw-775a2',apiKey:'AIzaSyDdYaS2vfRxoAh4j1sXXAvrF4R6M5ValXM'};
 const cloudOn=()=>!!(CLOUD.projectId&&CLOUD.apiKey);
 let U=null,lastSnap='',busy=false;
-const docUrl=id=>`https://firestore.googleapis.com/v1/projects/${CLOUD.projectId}/databases/(default)/documents/profiles/${id}?key=${CLOUD.apiKey}`;
+let AUTH=null,idToken='',idExp=0;          // AUTH = {refreshToken, uid, email}
+const FS=`https://firestore.googleapis.com/v1/projects/${CLOUD.projectId}/databases/(default)/documents`;
+const docUrl=id=>`${FS}/profiles/${id}`;
 const cmsg=t=>{$('cMsg').textContent=t};
-async function sha(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('3dhealth:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function cloudLogin(){
-  const ph=$('phone').value.replace(/\D/g,'');
+try{localStorage.removeItem('hcloud')}catch(e){}   // 清掉舊版「手機號碼」登入資料
+
+const AUTH_ERR={
+  EMAIL_EXISTS:'這個 Email 已經註冊過了，請直接登入',
+  INVALID_EMAIL:'Email 格式不正確',
+  EMAIL_NOT_FOUND:'找不到這個帳號',
+  INVALID_PASSWORD:'Email 或密碼不正確',
+  INVALID_LOGIN_CREDENTIALS:'Email 或密碼不正確',
+  USER_DISABLED:'這個帳號已被停用',
+  TOO_MANY_ATTEMPTS_TRY_LATER:'嘗試次數過多，請稍後再試',
+  OPERATION_NOT_ALLOWED:'尚未在 Firebase 啟用「電子郵件／密碼」登入',
+  CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'請先登出再重新登入，然後再刪除帳號',
+  NOT_SIGNED_IN:'尚未登入'
+};
+function authErrText(m){
+  m=String(m||'');
+  if(m.startsWith('WEAK_PASSWORD'))return '密碼強度不足，請至少 8 個字元';
+  const k=Object.keys(AUTH_ERR).find(x=>m.startsWith(x));
+  return k?AUTH_ERR[k]:'連線失敗：'+(m||'未知錯誤')}
+function maskEmail(e){const p=String(e||'').split('@');return p[0]?p[0].slice(0,2)+'***@'+(p[1]||''):''}
+
+async function authCall(ep,body){
+  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/${ep}?key=${CLOUD.apiKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  return j}
+function saveAuth(refreshToken,uid,email){
+  AUTH={refreshToken,uid,email};
+  try{localStorage.setItem('hauth',JSON.stringify(AUTH))}catch(e){}}
+function setTokens(j){
+  idToken=j.idToken||j.id_token||'';
+  idExp=Date.now()+(+(j.expiresIn||j.expires_in)||3600)*1000;
+  return j.refreshToken||j.refresh_token}
+async function getToken(){
+  if(idToken&&Date.now()<idExp-60000)return idToken;
+  if(!AUTH||!AUTH.refreshToken)throw new Error('NOT_SIGNED_IN');
+  const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${CLOUD.apiKey}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AUTH.refreshToken)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){
+    const m=(j.error&&j.error.message)||'REFRESH_FAILED';
+    if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(m)){cloudOut(true);cmsg('登入已失效，請重新登入')}
+    throw new Error(m)}
+  const rt=setTokens(j);saveAuth(rt,AUTH.uid,AUTH.email);return idToken}
+async function authFetch(url,opt){
+  opt=opt||{};
+  const go=async()=>fetch(url,Object.assign({},opt,{headers:Object.assign({},opt.headers||{},{Authorization:'Bearer '+await getToken()})}));
+  let r=await go();
+  if(r.status===401){idToken='';r=await go()}   // token 剛好過期：重新換一張再試一次
+  return r}
+
+async function cloudSign(isSignUp){
+  const email=$('cEmail').value.trim(),pw=$('cPass').value;
   if(!cloudOn()){cmsg('雲端功能尚未啟用');return}
   if(!$('agree').checked){cmsg('請先勾選同意資料使用說明');return}
-  if(!/^09\d{8}$/.test(ph)){cmsg('請輸入 09 開頭共 10 碼的手機號碼');return}
-  cmsg('載入中…');
-  try{const id=await sha(ph),mask=ph.slice(0,4)+'***'+ph.slice(-3);await pull(id,mask);
-    try{localStorage.setItem('hcloud',JSON.stringify({id,mask}))}catch(e){}}
-  catch(e){U=null;cmsg('⚠️ 連線失敗：'+((e&&e.message)||'未知錯誤'))}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmsg('請輸入有效的 Email');return}
+  if(pw.length<8){cmsg('密碼至少 8 個字元');return}
+  cmsg(isSignUp?'建立帳號中…':'登入中…');
+  try{
+    const j=await authCall(isSignUp?'accounts:signUp':'accounts:signInWithPassword',{email,password:pw,returnSecureToken:true});
+    const rt=setTokens(j);saveAuth(rt,j.localId,email);
+    $('cPass').value='';
+    await pull(j.localId,maskEmail(email))}
+  catch(e){U=null;cmsg('⚠️ '+authErrText(e.message))}
   renderCloud()}
-function cloudOut(){U=null;try{localStorage.removeItem('hcloud')}catch(e){}cmsg('已登出');renderCloud()}
+async function cloudReset(){
+  const email=$('cEmail').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmsg('請先輸入 Email，再按「忘記密碼」');return}
+  try{await authCall('accounts:sendOobCode',{requestType:'PASSWORD_RESET',email});cmsg('✅ 若此 Email 已註冊，重設信已寄出')}
+  catch(e){cmsg('⚠️ '+authErrText(e.message))}}
+function cloudOut(silent){
+  U=null;AUTH=null;idToken='';idExp=0;
+  try{localStorage.removeItem('hauth')}catch(e){}
+  if(!silent)cmsg('已登出');
+  renderCloud()}
 async function cloudDel(){
-  if(!U||!confirm('確定永久刪除雲端上的你的資料嗎？此動作無法復原。'))return;
-  try{const r=await fetch(docUrl(U.id),{method:'DELETE'});if(!r.ok)throw 0;cloudOut();cmsg('✅ 雲端資料已刪除')}
-  catch(e){cmsg('⚠️ 刪除失敗，請稍後再試')}}
+  if(!U||!confirm('確定永久刪除雲端帳號與資料嗎？此動作無法復原（這支手機上的本機資料會保留）。'))return;
+  try{
+    const a=await authFetch(docUrl(U.id),{method:'DELETE'});if(!a.ok&&a.status!==404)throw new Error('DOC_'+a.status);
+    const b=await authFetch(actUrl(U.id),{method:'DELETE'});if(!b.ok&&b.status!==404)throw new Error('DOC_'+b.status);
+    await authCall('accounts:delete',{idToken:await getToken()});
+    cloudOut(true);cmsg('✅ 雲端帳號與資料已刪除')}
+  catch(e){cmsg('⚠️ 刪除失敗：'+authErrText(e.message))}}
 
-function snap(){return JSON.stringify({h:S.h,w:S.w,age:S.age,c:S.c,wa:S.wa,hi:S.hi,g:S.g,shape:S.shape,shapeMode:S.shapeMode,act:S.act,diet:S.diet,color:S.color,rec:S.rec,stepRec:S.stepRec,goal:S.goal})}
+function snap(){return JSON.stringify({h:S.h,w:S.w,age:S.age,c:S.c,wa:S.wa,hi:S.hi,g:S.g,shape:S.shape,shapeMode:S.shapeMode,act:S.act,diet:S.diet,color:S.color,rec:S.rec,stepRec:S.stepRec,goal:S.goal,falls:S.falls})}
 function applyData(d){
   ['h','w','age','c','wa','hi'].forEach(k=>{const v=+d[k];S[k]=isFinite(v)&&v>0&&v<1000?v:0});
   S.act=[1.2,1.375,1.55,1.725].includes(+d.act)?+d.act:1.2;
@@ -716,10 +840,15 @@ function applyData(d){
   S.shapeMode=d.shapeMode==='auto'?'auto':'manual';
   S.diet=['standard','vegetarian','fasting168'].includes(d.diet)?d.diet:'standard';
   if(COLORS.includes(d.color))S.color=d.color;
-  S.rec=(Array.isArray(d.rec)?d.rec:[]).slice(-200).filter(r=>r&&isFinite(+r.weight)).map(r=>({id:+r.id||Date.now(),time:String(r.time||'').replace(/[^0-9:]/g,'').slice(0,8),weight:+r.weight,bmi:+r.bmi||0}));
+  {const cloudRec=(Array.isArray(d.rec)?d.rec:[]).slice(-200).filter(r=>r&&isFinite(+r.weight)).map(r=>({id:+r.id||Date.now(),time:String(r.time||'').replace(/[^0-9:]/g,'').slice(0,8),weight:+r.weight,bmi:+r.bmi||0}));
+   const m=new Map();[...cloudRec,...S.rec].forEach(r=>m.set(r.id,r));   // 依 id 合併，本機未同步的紀錄不會被蓋掉
+   S.rec=[...m.values()].sort((a,b)=>a.id-b.id).slice(-200)}
+  {const cloudFalls=(Array.isArray(d.falls)?d.falls:[]).slice(-30).filter(f=>f&&isFinite(+f.ts)).map(f=>({id:String(f.id).slice(0,24),ts:+f.ts,status:['ok','timeout','late','pending'].includes(f.status)?f.status:'timeout'}));
+   const m=new Map();[...cloudFalls,...S.falls].forEach(f=>m.set(f.id,f));
+   S.falls=[...m.values()].sort((a,b)=>a.ts-b.ts).slice(-30)}
   {const g=+d.goal;if(g>=500&&g<=100000)S.goal=Math.round(g)}
   const cloudSteps=(Array.isArray(d.stepRec)?d.stepRec:[]).slice(-30).filter(r=>r&&r.key&&isFinite(+r.steps)).map(r=>({key:String(r.key).slice(0,10),date:String(r.date||'').slice(0,5),steps:+r.steps||0,kcal:+r.kcal||Math.round((+r.steps||0)*0.04)}));
-  
+
   const stepMap = new Map();
   [...S.stepRec, ...cloudSteps].forEach(r => {
     const prev = stepMap.get(r.key);
@@ -739,29 +868,34 @@ function applyData(d){
 
   document.querySelectorAll('[data-k]').forEach(el=>{const v=S[el.dataset.k];el.value=el.type==='range'?(v||el.dataset.d):(v||'')});
   $('gender').value=S.g;$('act').value=String(S.act);
-  paintPal();paintShapes();refresh();save();
-  if(S.tab==='trend')renderTrend()}  // 計畫分頁已由 refresh() 重繪
+  paintPal();paintShapes();refresh();save();renderFalls();
+  if(S.tab==='trend')renderTrend()}
 function renderCloud(){
   $('cloudIn').classList.toggle('hidden',!!U);$('cloudOn').classList.toggle('hidden',!U);
   if(U)$('cMask').textContent=U.mask;
   if(!cloudOn()&&!U)cmsg('雲端功能尚未啟用')}
 async function push(){
   if(!U)return;busy=true;
-  try{const r=await fetch(docUrl(U.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:snap()}}})});
-    if(!r.ok)throw 0;const n=new Date(),p=x=>String(x).padStart(2,'0');cmsg(`✅ 已儲存 ${p(n.getHours())}:${p(n.getMinutes())}`)}
+  try{const r=await authFetch(docUrl(U.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:snap()}}})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const n=new Date(),p=x=>String(x).padStart(2,'0');cmsg(`✅ 已儲存 ${p(n.getHours())}:${p(n.getMinutes())}`)}
   catch(e){cmsg('⚠️ 儲存失敗，稍後重試');lastSnap=''}
   busy=false}
-async function pull(id,mask,isNew){
-  const r=await fetch(docUrl(id));if(!r.ok&&r.status!==404)throw new Error('HTTP '+r.status);
+async function pull(id,mask){
+  const r=await authFetch(docUrl(id));
+  if(!r.ok&&r.status!==404)throw new Error(r.status===403?'沒有權限（請確認 Firestore 規則已發佈）':'HTTP '+r.status);
   if(r.status===404){U={id,mask};lastSnap=snap();await push();cmsg('✅ 新帳號，已開始自動儲存');return}
-  if(!r.ok)throw 0;
   const j=await r.json(),d=JSON.parse(j.fields.data.stringValue);
   U={id,mask};applyData(d);lastSnap=snap();cmsg('✅ 已載入你的資料')}
 setInterval(()=>{if(U&&!busy){const s=snap();if(s!==lastSnap){lastSnap=s;push()}}},2500);
-(async()=>{try{const s=JSON.parse(localStorage.getItem('hcloud')||'null');if(s&&s.id&&cloudOn()){$('agree').checked=true;cmsg('載入中…');await pull(s.id,String(s.mask||''))}}catch(e){U=null;cmsg('⚠️ 連線失敗')}renderCloud()})();
+(async()=>{try{
+  const a=JSON.parse(localStorage.getItem('hauth')||'null');
+  if(a&&a.refreshToken&&a.uid&&cloudOn()){AUTH=a;$('agree').checked=true;cmsg('載入中…');await pull(a.uid,maskEmail(a.email))}
+ }catch(e){U=null;cmsg('⚠️ 連線失敗：'+authErrText(e.message))}
+ renderCloud()})();
 
 /* ===== 穿戴裝置 (活動分頁) ===== */
-const actUrl=id=>`https://firestore.googleapis.com/v1/projects/${CLOUD.projectId}/databases/(default)/documents/activity/${id.slice(0,16)}?key=${CLOUD.apiKey}`;
+const actUrl=id=>`${FS}/activity/${id}`;
 function drawAct(){
   checkMidnightRollover();
   const a=ACT||{},n=v=>(v!=null&&isFinite(+v)&&+v>0)?+v:null;
@@ -792,7 +926,7 @@ function drawAct(){
   if(wifiOn){wEl.className='bg-emerald-50 p-3 rounded-2xl flex items-center gap-2 text-xs font-bold text-emerald-700';wEl.textContent='🔵 藍牙已連接';wEl.style.display='flex'}
   else if(wifiOff){wEl.className='bg-red-50 p-3 rounded-2xl flex items-center gap-2 text-xs font-bold text-red-600';wEl.textContent=bleReconnecting?'🟡 藍牙重新連線中…':'🔴 藍牙已斷線';wEl.style.display='flex'}
   else wEl.style.display='none';
-  $('aDemo').textContent=demo?'改看真實資料':'看模擬資料'}
+  $('aDemo').textContent=demo?'改看真實資料':'看模擬資料';renderFalls()}
 /* --- 設定每日目標視窗 --- */
 let goalDraft=8000;
 function goalClamp(v){return Math.min(100000,Math.max(500,Math.round(v)))}
@@ -828,10 +962,10 @@ async function fetchAct(){
   if(bleConnected)return; // 藍牙連線中以裝置資料為準，不讀雲端
   checkMidnightRollover();
   if(demo)return;
-  if(!U){ACT_ERR='請先在「資料」分頁登入雲端';drawAct();return}
+  if(!U){ACT_ERR='';drawAct();return}
   if(!cloudOn())return;
-  try{const r=await fetch(actUrl(U.id));
-    if(r.status===404){ACT=null;ACT_ERR='雲端還沒有這個裝置代碼的資料：請確認裝置已上傳，且 DEVICE_ID 與下方代碼完全相同'}
+  try{const r=await authFetch(actUrl(U.id));
+    if(r.status===404){ACT=null;ACT_ERR='雲端還沒有今日的活動資料（連上手環後會自動上傳）'}
     else if(r.ok){
       const j=await r.json(),d=JSON.parse(j.fields.data.stringValue);
       const isToday = d.ts && new Date(+d.ts * 1000).toDateString() === new Date().toDateString();
@@ -866,20 +1000,25 @@ if (STEP_STATE.todayTotal > 0) {
 /* ===== 藍牙 (Web Bluetooth API) 整合與每 5 秒自動上傳 ===== */
 const serviceUuid = "19b10000-e8f2-537e-4f6c-d104768a1214";
 const stepCharUuid = "19b10001-e8f2-537e-4f6c-d104768a1214";
+const eventCharUuid = "19b10002-e8f2-537e-4f6c-d104768a1214"; // 裝置→手機：跌倒事件（notify）
+const ctrlCharUuid = "19b10003-e8f2-537e-4f6c-d104768a1214";  // 手機→裝置：ACK（write）
+let bleStepChar = null, bleEvtChar = null, bleCtrlChar = null;
 
+/* ---------- 音效 ---------- */
 let audioCtx = null;
 function initAudio() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
 }
 function playBeep(startTime) {
   if (!audioCtx) return;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'square';
-  osc.frequency.setValueAtTime(880, startTime); 
-  gain.gain.setValueAtTime(0.5, startTime); 
+  osc.frequency.setValueAtTime(880, startTime);
+  gain.gain.setValueAtTime(0.5, startTime);
   gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.1);
   osc.connect(gain);
   gain.connect(audioCtx.destination);
@@ -887,30 +1026,185 @@ function playBeep(startTime) {
   osc.stop(startTime + 0.15);
 }
 function playFallAlarm() {
-  if (!audioCtx) initAudio();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const now = audioCtx.currentTime;
-  playBeep(now);
-  playBeep(now + 0.3);
-  playBeep(now + 0.6);
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    playBeep(now);
+    playBeep(now + 0.3);
+    playBeep(now + 0.6);
+  } catch (e) {}
 }
 
-function triggerFallAlert() {
-  const el = document.getElementById('fallAlert');
-  if(el) el.classList.remove('hidden');
-  playFallAlarm(); 
-  ACT = ACT || { steps: 0, fall: 0, ts: 0 };
-  ACT.fall = (ACT.fall || 0) + 1;
-  ACT.ts = Math.floor(Date.now() / 1000);
-  stepDirty = true;
-  drawAct();
+/* ---------- 螢幕常亮（連線期間，避免手機鎖屏後收不到警報）---------- */
+let wakeLock = null;
+async function wakeOn() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock && !document.hidden) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+function wakeOff() {
+  try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+}
+
+/* ---------- 緊急聯絡人（只存本機）---------- */
+let EC = { name: '', phone: '' };
+try {
+  const e = JSON.parse(localStorage.getItem('hec') || 'null');
+  if (e && typeof e.phone === 'string') EC = { name: String(e.name || '').slice(0, 20), phone: e.phone.replace(/[^\d+]/g, '').slice(0, 16) };
+} catch (e) {}
+$('ecName').value = EC.name;
+$('ecPhone').value = EC.phone;
+function saveEC() {
+  const phone = $('ecPhone').value.replace(/[^\d+]/g, '').slice(0, 16);
+  EC = { name: $('ecName').value.trim().slice(0, 20), phone };
+  $('ecPhone').value = phone;
+  try { localStorage.setItem('hec', JSON.stringify(EC)); } catch (e) {}
+  toast(phone ? '已儲存緊急聯絡人' : '已清除緊急聯絡人');
+}
+
+/* ---------- 跌倒紀錄 ---------- */
+function logFall(id, ts, status) {
+  const i = S.falls.findIndex(f => f.id === id);
+  if (i >= 0) S.falls[i].status = status; else S.falls.push({ id: String(id), ts, status });
+  S.falls.sort((a, b) => a.ts - b.ts);
+  S.falls = S.falls.slice(-30);
+  save();
+  renderFalls();
+}
+function renderFalls() {
+  const el = $('fallLog'); if (!el) return;
+  const L = {
+    ok: ['已確認平安', 'bg-emerald-50 text-emerald-600'],
+    late: ['逾時後確認', 'bg-orange-50 text-orange-600'],
+    timeout: ['逾時未回應', 'bg-red-50 text-red-600'],
+    pending: ['處理中', 'bg-orange-50 text-orange-600']
+  };
+  el.innerHTML = S.falls.length ? [...S.falls].reverse().map(f => {
+    const l = L[f.status] || L.timeout, d = new Date(+f.ts);
+    return `<div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 flex justify-between items-center"><span class="text-xs font-bold text-slate-500">${d.toLocaleString('zh-TW', { hour12: false })}</span><span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${l[1]}">${l[0]}</span></div>`;
+  }).join('') : '<div class="text-xs text-slate-400">尚無跌倒紀錄</div>';
+}
+function clearFalls() {
+  if (!S.falls.length || !confirm('確定清空跌倒紀錄？')) return;
+  S.falls = []; save(); renderFalls();
+}
+
+/* ---------- 跌倒警示流程：倒數 → 逾時升級 ---------- */
+const FALL_COUNTDOWN = 30;
+let fallActive = null, fallTimer = null, fallBeepTimer = null, fallLeft = 0;
+
+function fmtHM(ts) { const d = new Date(ts), p = x => String(x).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); }
+
+function fallBeepLoop(urgent) {
+  clearInterval(fallBeepTimer);
+  const tick = () => {
+    playFallAlarm();
+    try { if (navigator.vibrate) navigator.vibrate(urgent ? [400, 150, 400, 150, 400] : [300, 200, 300]); } catch (e) {}
+  };
+  tick();
+  fallBeepTimer = setInterval(tick, urgent ? 1200 : 2500);
+}
+
+function notifyFall() {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opt = { body: '偵測到疑似跌倒，請確認安全', tag: 'fall', requireInteraction: true, vibrate: [300, 200, 300] };
+    const title = '⚠️ 動滋動滋：偵測到疑似跌倒';
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(r => { if (r) r.showNotification(title, opt); else new Notification(title, opt); }).catch(() => {});
+    } else new Notification(title, opt);
+  } catch (e) {}
+}
+
+function triggerFallAlert(id, ts, test) {
+  if (fallActive) return; // 已有一個警示在處理中
+  fallActive = { id, ts, test: !!test, timedOut: false };
+  if (!test) {
+    logFall(id, ts, 'pending');
+    ACT = ACT || { steps: 0, fall: 0, ts: 0 };
+    ACT.fall = (ACT.fall || 0) + 1;
+    ACT.ts = Math.floor(Date.now() / 1000);
+    stepDirty = true;
+    drawAct();
+  }
+  fallLeft = FALL_COUNTDOWN;
+  $('fallTitle').textContent = test ? '測試：偵測到疑似跌倒' : '偵測到疑似跌倒';
+  $('fallCount').textContent = fallLeft;
+  $('fallHint').textContent = '倒數結束仍未回應，將持續大聲警報並提示撥打聯絡人';
+  $('fallBox').classList.remove('animate-pulse');
+  const ago = Math.round((Date.now() - ts) / 1000);
+  $('fallAgo').textContent = ago >= 20 ? `（${ago >= 120 ? Math.round(ago / 60) + ' 分鐘' : ago + ' 秒'}前偵測到）` : '';
+  const has = !!EC.phone;
+  $('fallContact').classList.toggle('hidden', !has);
+  $('fallNoContact').classList.toggle('hidden', has);
+  if (has) {
+    $('fallCall').href = 'tel:' + EC.phone;
+    const msg = `【動滋動滋】我在 ${fmtHM(ts)} 偵測到可能跌倒，請盡快聯絡我。`;
+    $('fallSms').href = 'sms:' + EC.phone + '?&body=' + encodeURIComponent(msg);
+  }
+  $('fallAlert').classList.remove('hidden');
+  fallBeepLoop(false);
+  clearInterval(fallTimer);
+  fallTimer = setInterval(() => {
+    fallLeft--;
+    if (fallLeft > 0) { $('fallCount').textContent = fallLeft; return; }
+    escalateFall();
+  }, 1000);
+  if (document.hidden) notifyFall();
+}
+
+function escalateFall() {
+  clearInterval(fallTimer); fallTimer = null;
+  if (!fallActive) return;
+  fallActive.timedOut = true;
+  $('fallCount').textContent = '0';
+  $('fallTitle').textContent = '⏰ 逾時未回應';
+  $('fallHint').textContent = '沒有收到你的回應！請立即撥打聯絡人或求助';
+  $('fallBox').classList.add('animate-pulse');
+  if (!fallActive.test) logFall(fallActive.id, fallActive.ts, 'timeout');
+  fallBeepLoop(true);
 }
 
 function dismissFallAlert() {
-  const el = document.getElementById('fallAlert');
-  if(el) el.classList.add('hidden');
+  clearInterval(fallTimer); clearInterval(fallBeepTimer);
+  fallTimer = null; fallBeepTimer = null;
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+  $('fallAlert').classList.add('hidden');
+  $('fallBox').classList.remove('animate-pulse');
+  if (fallActive && !fallActive.test) logFall(fallActive.id, fallActive.ts, fallActive.timedOut ? 'late' : 'ok');
+  fallActive = null;
 }
+function testFall() { initAudio(); triggerFallAlert('test', Date.now(), true); }
 
+/* ---------- 跌倒事件（裝置 → 手機，需回 ACK）---------- */
+async function sendFallAck(id) {
+  if (!bleCtrlChar) return;
+  try {
+    const data = new TextEncoder().encode('ACK,' + id);
+    if (bleCtrlChar.writeValueWithResponse) await bleCtrlChar.writeValueWithResponse(data);
+    else await bleCtrlChar.writeValue(data);
+  } catch (e) { console.warn('ACK 傳送失敗，裝置會在幾秒後重送', e); }
+}
+// 格式：FALL,<事件ID>,<幾秒前>
+function handleEventValue(value) {
+  const s = new TextDecoder('utf-8').decode(value).trim();
+  if (!s.startsWith('FALL,')) return;
+  const p = s.split(',');
+  const id = p[1];
+  if (!/^\d{1,10}$/.test(id || '')) return;
+  const ageSec = Math.max(0, parseInt(p[2], 10) || 0);
+  sendFallAck(id); // 不論是否重複都回 ACK，裝置才會停止重送
+  if (fallActive && fallActive.id === id) return;
+  if (S.falls.some(f => f.id === id)) return; // 已處理過的事件
+  triggerFallAlert(id, Date.now() - ageSec * 1000, false);
+}
+function handleEventUpdate(event) { handleEventValue(event.target.value); }
+
+/* ---------- 每 5 秒上傳步數 ---------- */
 async function uploadStepsEvery5Sec() {
   checkMidnightRollover();
   if (!bleConnected || !stepDirty || stepUploadBusy || !ACT) return;
@@ -921,21 +1215,14 @@ async function uploadStepsEvery5Sec() {
     ACT.ts = nowTs;
     syncDailyStep(ACT.steps, false);
     if (U && cloudOn()) {
-      await fetch(actUrl(U.id), {
+      const r = await authFetch(actUrl(U.id), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fields: {
-            data: {
-              stringValue: JSON.stringify({
-                steps: ACT.steps,
-                fall: ACT.fall || 0,
-                ts: nowTs
-              })
-            }
-          }
+          fields: { data: { stringValue: JSON.stringify({ steps: ACT.steps, fall: ACT.fall || 0, ts: nowTs }) } }
         })
       });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
     }
     drawAct();
   } catch (e) {
@@ -943,9 +1230,9 @@ async function uploadStepsEvery5Sec() {
   }
   stepUploadBusy = false;
 }
-
 setInterval(uploadStepsEvery5Sec, 5000);
 
+/* ---------- 藍牙連線與重連 ---------- */
 const btnConnect = document.getElementById('ble-connect-btn');
 const BLE_CLS_IDLE = 'bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl active:scale-95';
 const BLE_CLS_ON   = 'bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm';
@@ -959,20 +1246,42 @@ function bleSetBtn(text, cls){ btnConnect.innerText = text; btnConnect.className
 async function bleSetup(device){
   const server = await device.gatt.connect();
   const service = await server.getPrimaryService(serviceUuid);
-  const stepCharacteristic = await service.getCharacteristic(stepCharUuid);
-  await stepCharacteristic.startNotifications();
-  stepCharacteristic.addEventListener('characteristicvaluechanged', handleStepUpdate);
+
+  // 先移除舊 listener，避免重連後同一事件觸發兩次
+  if (bleStepChar) { try { bleStepChar.removeEventListener('characteristicvaluechanged', handleStepUpdate); } catch (e) {} }
+  if (bleEvtChar)  { try { bleEvtChar.removeEventListener('characteristicvaluechanged', handleEventUpdate); } catch (e) {} }
+
+  bleStepChar = await service.getCharacteristic(stepCharUuid);
+  await bleStepChar.startNotifications();
+  bleStepChar.addEventListener('characteristicvaluechanged', handleStepUpdate);
+
+  // 跌倒事件／ACK：舊版韌體沒有這兩個 characteristic，找不到就退回只有計步
+  try {
+    bleEvtChar = await service.getCharacteristic(eventCharUuid);
+    bleCtrlChar = await service.getCharacteristic(ctrlCharUuid);
+    await bleEvtChar.startNotifications();
+    bleEvtChar.addEventListener('characteristicvaluechanged', handleEventUpdate);
+  } catch (e) {
+    bleEvtChar = null; bleCtrlChar = null;
+    console.warn('找不到跌倒事件 characteristic（韌體版本較舊，或手機快取了舊的服務清單）', e);
+    toast('⚠️ 韌體版本較舊，跌倒警報可靠傳輸未啟用');
+  }
+
   bleConnected = true;
   bleReconnecting = false;
   bleRetryCount = 0;
   demo = false;
-  // 連上後主動讀一次目前步數，不必等韌體下一次 5 秒通知（失敗不影響連線）
-  try { handleStepValue(await stepCharacteristic.readValue(), true); } catch (e) { console.warn('初次讀取步數失敗', e); }
+  wakeOn();
+
+  // 連上後主動讀一次：步數，以及「還沒被確認的跌倒事件」（失敗不影響連線）
+  try { handleStepValue(await bleStepChar.readValue(), true); } catch (e) { console.warn('初次讀取步數失敗', e); }
+  if (bleEvtChar) { try { handleEventValue(await bleEvtChar.readValue()); } catch (e) { console.warn('初次讀取事件失敗', e); } }
 }
 
 function bleOnDisconnected(){
   bleConnected = false;
   if (bleManualStop) {
+    wakeOff();
     bleSetBtn('+ 連接藍牙', BLE_CLS_IDLE);
     drawAct();
     return;
@@ -1009,9 +1318,10 @@ async function bleTryReconnect(){
   }
 }
 
-// 回到前景時，若中途掉線（或重連次數已用完）就重新嘗試
+// 回到前景時：重新取得螢幕常亮；若中途掉線（或重連次數已用完）就重新嘗試
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  if (bleConnected) wakeOn();
   if (bleDevice && !bleConnected && !bleManualStop && !bleReconnecting) {
     bleRetryCount = 0;
     bleScheduleReconnect();
@@ -1026,6 +1336,7 @@ btnConnect.addEventListener('click', async () => {
     bleManualStop = true;
     clearTimeout(bleRetryTimer);
     bleReconnecting = false;
+    wakeOff();
     if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect(); // 會觸發 bleOnDisconnected
     else { bleSetBtn('+ 連接藍牙', BLE_CLS_IDLE); drawAct(); }
     toast('已中斷藍牙連線');
@@ -1036,6 +1347,15 @@ btnConnect.addEventListener('click', async () => {
     toast('⚠️ iPhone 請改用 Bluefy 瀏覽器開啟網頁！');
     return;
   }
+
+  // 在使用者點擊當下要求通知權限（網頁在背景時，跌倒警示靠它跳出通知）
+  try {
+    if ('Notification' in window && Notification.permission === 'default') {
+      const p = Notification.requestPermission();
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (e) {}
+
   try {
     bleManualStop = false;
     bleSetBtn('搜尋中...', BLE_CLS_IDLE);
@@ -1052,7 +1372,7 @@ btnConnect.addEventListener('click', async () => {
     await bleSetup(device);
 
     bleSetBtn('🟢 已連線', BLE_CLS_ON);
-    toast('藍牙連接成功！（延續今日步數，每 5 秒同步）');
+    toast('藍牙連接成功！（連線期間螢幕會保持開啟）');
     drawAct();
   } catch (error) {
     console.error('藍牙連接失敗:', error);
@@ -1065,35 +1385,41 @@ function handleStepUpdate(event) {
   handleStepValue(event.target.value, false);
 }
 
-// fromRead = true：連線後主動讀取的值，只更新步數，不觸發跌倒警示也不播走路動畫
+// 步數格式："<步數>|<開機ID>"（舊韌體只有步數）
+// fromRead = true：連線後主動讀取的值，只更新步數，不播走路動畫
 function handleStepValue(value, fromRead) {
   const decoder = new TextDecoder('utf-8');
   const rawString = decoder.decode(value).trim();
-  
+
+  // 舊版韌體相容：跌倒訊號直接塞在步數 characteristic（沒有 ACK、沒有重送）
   if (rawString === "FALL") {
-    if (!fromRead) triggerFallAlert();
+    if (!fromRead) triggerFallAlert('legacy' + Date.now(), Date.now(), false);
     return;
   }
 
-  const rawStepCount = parseInt(rawString, 10);
+  const parts = rawString.split('|');
+  const rawStepCount = parseInt(parts[0], 10);
   if (isNaN(rawStepCount)) return;
-  
-  const totalTodaySteps = processHardwareSteps(rawStepCount);
-  
+  const boot = (parts.length > 1 && /^\d{1,10}$/.test(parts[1])) ? parts[1] : null;
+
+  const totalTodaySteps = processHardwareSteps(rawStepCount, boot);
+
   ACT = ACT || { steps: 0, fall: 0, ts: 0 };
   if (ACT.steps !== totalTodaySteps) {
     ACT.steps = totalTodaySteps;
     stepDirty = true;
     syncDailyStep(totalTodaySteps, false);
   }
-  
+
   drawAct();
   if (fromRead) return;
-  
+
   S.walk = true; // 不需重建公仔，upd() 每幀會依 S.walk 切換走路動畫
   if (walkTimer) clearTimeout(walkTimer);
   walkTimer = setTimeout(() => { S.walk = false; }, 5500);
 }
+
+renderFalls();
 
 </script>
 <script>
