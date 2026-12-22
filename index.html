@@ -99,7 +99,12 @@ input[type=number],select{outline:none}
 <div class="h-full w-full flex flex-col overflow-hidden">
   <div id="stage" class="relative shrink-0 bg-gradient-to-b from-gray-300 to-gray-400" style="height:46%;min-height:260px">
     <div id="pal" class="absolute top-3 left-3 z-10 bg-white/70 backdrop-blur p-2 rounded-2xl shadow-sm grid grid-cols-2 gap-2"></div>
-    <div class="absolute top-3 right-3 z-10 flex flex-col gap-2 items-end pointer-events-none">
+    <!-- 體重看板：位置由 placeBoard() 對齊人偶右上角 -->
+    <div id="wBoard" class="absolute z-10 pointer-events-none" style="top:12px;right:12px;width:104px;background:#0b0b0d;border:3px solid #3f3f46;border-radius:10px;padding:5px 0 6px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.35)">
+      <div style="color:#a1a1aa;font-size:11px;font-weight:700;line-height:1.2">體重</div>
+      <div style="color:#4ade80;line-height:1.1;white-space:nowrap"><span id="wBoardN" style="font-size:25px;font-weight:900;font-variant-numeric:tabular-nums">--.-</span><span style="font-size:12px;font-weight:700;margin-left:3px">kg</span></div>
+    </div>
+    <div class="absolute right-3 z-10 flex flex-col gap-2 items-end pointer-events-none" style="top:130px">
       <div id="bubble" class="hidden bg-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-bold animate-bounce"></div>
     </div>
     <div class="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none bg-slate-800/40 text-white text-[10px] px-3 py-1 rounded-full whitespace-nowrap">↔ 左右拖曳旋轉 · 點擊公仔互動</div>
@@ -612,7 +617,7 @@ function refresh(){if(S.shapeMode==='auto')autoShape();paintShapes();
   if(S.wa>0&&S.hi>0){const r=S.wa/S.hi,hi=(S.g==='female'&&r>0.85)||(S.g==='male'&&r>0.9);
     w.classList.remove('hidden');w.innerHTML=`<span class="font-bold text-slate-600">腰臀比 (WHR)：<strong class="text-indigo-600">${r.toFixed(2)}</strong></span><span class="font-bold px-2 py-0.5 rounded-full text-[10px] ${hi?'bg-orange-100 text-orange-700':'bg-emerald-100 text-emerald-700'}">${hi?'⚠️ 腹部脂肪偏高':'✅ 理想比例'}</span>`}
   else w.classList.add('hidden');
-  queueBuild();if(S.tab==='plan')renderPlan()}
+  drawBoard();queueBuild();if(S.tab==='plan')renderPlan()}
 
 function menu(t){
   if(S.diet==='vegetarian')return t.replace(/滷雞腿(\(去皮\))?|滷雞胸肉|雞肉絲|瘦肉片/g,'豆干').replace(/小魚乾/g,'海帶芽').replace(/清蒸魚|烤鯖魚|蒸魚/g,'烤麩').replace(/蛤蜊/g,'菇');
@@ -756,7 +761,8 @@ function applyXmasUI(){
   const on=xmasOn();
   $('stage').classList.toggle('xmas',on);
   // 戴帽子後人偶變高，聖誕模式把相機拉遠、視角稍微往上，避免帽尖被切掉
-  if(on){cam.position.set(0,2.5,7.7);cam.lookAt(0,.95,0)}else{cam.position.set(0,2.3,6.8);cam.lookAt(0,.5,0)}
+  if(on){cam.position.set(0,2.5,7.7);cam.lookAt(0,.95,0)}else{cam.position.set(0,2.3,6.8);cam.lookAt(0,1.0,0)}   // 普通模式：人偶站低一點，踩在路面上
+  placeBoard();
   snowPts.visible=on&&!REDUCE;
   const b=$('xmasBtn');
   if(b){b.setAttribute('aria-pressed',on?'true':'false');b.className='w-6 h-6 text-sm leading-none rounded-full flex items-center justify-center border-2 '+(on?'border-emerald-600 bg-emerald-50':'border-transparent opacity-60')}
@@ -765,7 +771,13 @@ function toggleXmas(){
   S.xmas=!xmasOn();
   try{localStorage.setItem('hxmas',S.xmas?'1':'0')}catch(e){}
   applyXmasUI();build();toast(S.xmas?'🎄 聖誕模式已開啟':'聖誕模式已關閉')}
-function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h)}
+function placeBoard(){   // 看板貼在人偶頭部右上方；畫面窄時往左收，不超出邊界
+  const w=mount.clientWidth,h=mount.clientHeight,b=$('wBoard');if(!w||!h)return;
+  cam.updateMatrixWorld();
+  const p=new THREE.Vector3(.72,2.3,0).project(cam),x=(p.x+1)/2*w;
+  b.style.right='auto';b.style.left=Math.round(Math.max(0,Math.min(x,w-b.offsetWidth-10)))+'px'}
+function drawBoard(){$('wBoardN').textContent=S.w>0?S.w.toFixed(1):'--.-'}
+function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h);placeBoard()}
 addEventListener('resize',resize);
 
 let upd=()=>{};
